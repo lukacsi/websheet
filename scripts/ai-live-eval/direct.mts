@@ -18,7 +18,7 @@ const FILTER = process.argv.includes('--filter');
 const { chunkAiDocument } = await import(`${ROOT}/src/utils/notes-analysis/chunks.ts`);
 import { CODEX, SESSIONS } from './fixtures.mts';
 import { pricesFor, variantBody } from './variants.mts';
-import { LONG_CODEX, LONG_SESSION } from './long.mts';
+import { BIG_SESSION, LONG_CODEX, LONG_SESSION } from './long.mts';
 
 const CAP_MICROS = 50_000;
 const TIMEOUT_MS = 150_000; // same as the app's new provider timeout
@@ -38,8 +38,9 @@ const saveSpend = () => writeFileSync(SPEND_FILE, JSON.stringify(spend, null, 2)
 const [IN_PRICE, OUT_PRICE] = pricesFor(variant);
 const microsFor = (prompt: number, completion: number) => Math.ceil(prompt * IN_PRICE + completion * OUT_PRICE);
 const LONG = process.argv.includes('--long');
-const ALL_SESSIONS = LONG ? [LONG_SESSION] : SESSIONS;
-const ALL_CODEX = LONG ? LONG_CODEX : CODEX;
+const BIG = process.argv.includes('--big');
+const ALL_SESSIONS = BIG ? [BIG_SESSION] : LONG ? [LONG_SESSION] : SESSIONS;
+const ALL_CODEX = LONG || BIG ? LONG_CODEX : CODEX;
 
 const key = dry ? null : readWorktreeProviderKey(ROOT).key;
 if (!dry && !key) { console.error('no key; nothing sent'); process.exit(1); }
@@ -55,9 +56,10 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
   const record = { id: characterId, name: 'Wren Ashdown (AIEVAL)', notes: JSON.stringify(notes) };
   const chunks = await chunkAiDocument(session.detail, { characterId, entryId: sessionId, kind: 'entry' });
   const chunkResults = [];
+  const alreadyProposed: Array<{ name: string; aliases: string[]; type: string }> = [];
   for (const [index, chunk] of chunks.entries()) {
     const saved = await loadSavedSource(async () => record, { characterId, entryId: sessionId, chunkId: chunk.id, expectedFingerprint: chunk.fingerprint, versions: { promptVersion: PROMPT_VERSION, schemaVersion: SCHEMA_VERSION } });
-    const body = variantBody(variant, buildProviderBody(saved));
+    const body = variantBody(variant, buildProviderBody({ ...saved, alreadyProposed }));
     const payload = JSON.stringify({ ...body, stream: true, stream_options: { include_usage: true } });
     const worst = microsFor(Buffer.byteLength(payload), (body.max_tokens as number) ?? MAX_TOKENS);
     if (dry) { console.log(JSON.stringify({ session: session.key, chunk: index + 1, bytes: Buffer.byteLength(payload), worstMicros: worst, known: saved.relevantEntities.map((e: any) => e.name) })); continue; }
@@ -102,7 +104,7 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
     if (!error) {
       try { raw = JSON.parse(content); } catch { validation = 'json_parse_failed'; }
       if (raw) {
-        const ctx = { chunkId: chunk.id, chunkText: chunk.text, sourceEntryId: sessionId, existingEntities: saved.existingEntities };
+        const ctx = { chunkId: chunk.id, chunkText: chunk.text, sourceEntryId: sessionId, existingEntities: saved.existingEntities, alreadyProposed };
         if (FILTER) {
           try { const filtered = filterProposalSet(raw, ctx); proposals = filtered.proposals; dropped = filtered.dropped; state = 'review'; }
           catch (e: any) { validation = e.code ?? e.message; state = 'failed'; }
@@ -112,6 +114,7 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
         }
       }
     }
+    for (const entity of proposals?.newEntities ?? []) alreadyProposed.push({ name: entity.name, aliases: entity.aliases ?? [], type: entity.type });
     const trailingWs = content.length - content.trimEnd().length;
     chunkResults.push({ chunkId: chunk.id, text: chunk.text, ms, firstTokenMs: firstToken, status, error, finish, usage, micros, contentChars: content.length, trailingWhitespace: trailingWs, state, validation, proposals, dropped, rawContent: content.length > 6000 ? `${content.slice(0, 3000)}…[${content.length} chars]…${content.slice(-500)}` : content });
     console.log(JSON.stringify({ session: session.key, chunk: index + 1, state, validation, error, finish, ms, firstTokenMs: firstToken, promptTok: usage?.prompt_tokens, complTok: usage?.completion_tokens, chars: content.length, trailingWs, entities: proposals?.newEntities?.length, relations: proposals?.relations?.length, dropped: dropped.map((d) => d.code), micros, spent: spend.spentMicros }));

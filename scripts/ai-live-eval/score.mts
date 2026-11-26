@@ -1,8 +1,8 @@
 /** Score a results-<label>.json against the gold labels in fixtures.mts. Usage: tsx score.mts results-r1.json [results-r2.json ...] */
 import { readFileSync } from 'node:fs';
 import { CODEX as BASE_CODEX, SESSIONS as BASE_SESSIONS } from './fixtures.mts';
-import { LONG_CODEX, LONG_SESSION } from './long.mts';
-const SESSIONS = [...BASE_SESSIONS, LONG_SESSION];
+import { BIG_SESSION, LONG_CODEX, LONG_SESSION } from './long.mts';
+const SESSIONS = [...BASE_SESSIONS, LONG_SESSION, BIG_SESSION];
 const CODEX = [...BASE_CODEX, ...LONG_CODEX];
 const RAW = process.env.RAW === '1';
 

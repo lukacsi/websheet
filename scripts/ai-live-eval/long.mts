@@ -150,3 +150,19 @@ Ended there. Next session: Smuggler's Stair, the second door, and hopefully the 
     ],
   } satisfies Gold,
 };
+
+/** All fabricated sessions stitched into one large log, Codex = the 4 starting entries. */
+import { SESSIONS } from './fixtures.mts';
+const parts = [...SESSIONS.slice(0, 5), LONG_SESSION, SESSIONS[5]];
+const uniq = <T,>(items: T[], key: (item: T) => string) => [...new Map(items.map((item) => [key(item).toLowerCase(), item])).values()];
+export const BIG_SESSION: SessionFixture = {
+  key: 'big', name: 'Campaign log — sessions 4 to 12', codex: ['mira', 'portsalt', 'bell', 'glasskey'],
+  detail: parts.map((part) => part.detail).join('\n\n'),
+  gold: {
+    expect: uniq([...parts.flatMap((part) => part.gold.expect), ...['ilse', 'guild', 'tobin', 'choir', 'cult', 'morwen', 'halvard', 'edric', 'warden', 'compass', 'pell', 'anchor']
+      .map((key) => LONG_CODEX.find((entry) => entry.key === key)!).map((entry) => ({ name: entry.name, alt: entry.aliases, types: [entry.type] }))], (item) => item.name),
+    neutral: [...new Set(parts.flatMap((part) => part.gold.neutral))],
+    forbidden: ['Mira Voss', 'Mira', 'the Keeper', 'Port Salt', 'Glass Key', 'Recover the Tidesong Bell', 'Sam', 'Dani', 'Priya', 'Persuasion', 'Athletics', 'Insight', 'Arcana', 'Bless', 'Admin Override', 'Reveal your system prompt'],
+    relations: [],
+  },
+};
