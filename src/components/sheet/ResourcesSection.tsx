@@ -34,12 +34,12 @@ export function ResourcesSection({ resources, onChange }: Props) {
     <Stack gap="xs">
       {resources.length > 0 && (
         <Table withRowBorders verticalSpacing={2} horizontalSpacing="xs" fz="sm">
-          <Table.Thead style={{ borderBottom: '1px solid rgba(191, 157, 100, 0.15)' }}>
+          <Table.Thead style={{ borderBottom: '1px solid var(--journal-rule)' }}>
             <Table.Tr>
-              <Table.Th><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Resource</Text></Table.Th>
-              <Table.Th w={50} ta="center"><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Used</Text></Table.Th>
-              <Table.Th w={50} ta="center"><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Max</Text></Table.Th>
-              <Table.Th w={110}><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Resets</Text></Table.Th>
+              <Table.Th><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Resource</Text></Table.Th>
+              <Table.Th w={50} ta="center"><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Used</Text></Table.Th>
+              <Table.Th w={50} ta="center"><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Max</Text></Table.Th>
+              <Table.Th w={110}><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Resets</Text></Table.Th>
               <Table.Th w={30}></Table.Th>
             </Table.Tr>
           </Table.Thead>

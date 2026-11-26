@@ -33,12 +33,12 @@ export function StandardActionsSection() {
               <Text size="sm" fw={500}>
                 {a.name}
                 {a.type === 'reaction' && (
-                  <Text component="span" size="xs" c="parchment.5" ml={6}>(reaction)</Text>
+                  <Text component="span" size="xs" c="ash.5" ml={6}>(reaction)</Text>
                 )}
               </Text>
             </Accordion.Control>
             <Accordion.Panel>
-              <Text size="xs" c="parchment.4">{a.desc}</Text>
+              <Text size="xs" c="ash.4">{a.desc}</Text>
             </Accordion.Panel>
           </Accordion.Item>
         ))}

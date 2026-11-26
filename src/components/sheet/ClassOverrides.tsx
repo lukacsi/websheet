@@ -17,7 +17,7 @@ export function ClassOverrides({ row, onChange, profile }: { row: CharacterClass
     onChange({ ...row, overrides: { ...overrides, [field]: typeof value === 'number' ? value : undefined } });
   }
   return <Stack gap="xs">
-    <Text size="xs" c="parchment.5">Blank values inherit catalogue rules. No HP or resource factory is run.</Text>
+    <Text size="xs" c="ash.5">Blank values inherit catalogue rules. No HP or resource factory is run.</Text>
     <NumberInput label="Hit die override" value={overrides.hitDie ?? ''} min={1} allowDecimal={false} onChange={(value) => number('hitDie', value)} />
     <Select label="Casting progression override" clearable value={casting?.casterProgression ?? null}
       data={progressions.map((value) => ({ value, label: value === 'artificer' ? 'Half (round up / 2024)' : value }))}

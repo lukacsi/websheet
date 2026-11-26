@@ -17,7 +17,7 @@ export function ClassesEditor({ character, onChange, opened, onClose }: {
   return <Modal opened={opened} onClose={onClose} title="Classes & levels" size="lg">
     <Stack gap="md">
       <Text>{character.classes.length === 0 ? `No class rows · Manual level ${character.level} · PB +${character.proficiencyBonus}` : analysis ? `Total class level ${analysis.totalLevel} · PB +${analysis.proficiencyBonus} · Hit dice suggestion: ${hitDice}` : `Stored total level ${character.level} · PB +${character.proficiencyBonus} · Derived suggestions paused`}</Text>
-      <Text size="sm" c="parchment.5">Class edits update total level on your action only. HP, gear, proficiencies, resources, notes, choices and pins remain manual. Starting proficiencies belong to the first row.</Text>
+      <Text size="sm" c="ash.5">Class edits update total level on your action only. HP, gear, proficiencies, resources, notes, choices and pins remain manual. Starting proficiencies belong to the first row.</Text>
       {catalog.error && <Text c="bloodRed">{catalog.error}</Text>}
       {result.status === 'invalid' && <Text role="alert" c="gold">{result.error.message}. Repair each invalid row below. Stored total/PB and manual data stay unchanged until every row is valid.</Text>}
       {result.status === 'invalid' && character.classes.length === 1 && <Button variant="light" disabled={parseClassLevelInput(String(character.level)) === null} onClick={() => rows([{ ...character.classes[0], level: character.level }])}>Use stored total for this class</Button>}

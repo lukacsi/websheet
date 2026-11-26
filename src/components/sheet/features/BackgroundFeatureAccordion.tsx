@@ -13,7 +13,7 @@ export function BackgroundFeatureAccordion({ bgFeature }: Props) {
       <Accordion.Item value="bg-feature">
         <Accordion.Control>
           <Group gap="xs">
-            <Badge size="xs" variant="light" color="inkBrown">Background</Badge>
+            <Badge size="xs" variant="light" color="slate">Background</Badge>
             <Text size="sm" fw={600}>{bgFeature.featureName}</Text>
           </Group>
         </Accordion.Control>

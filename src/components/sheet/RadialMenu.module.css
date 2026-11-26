@@ -28,7 +28,7 @@
 .centerLabel {
   font-size: 9px;
   font-weight: 600;
-  color: var(--mantine-color-parchment-7);
+  color: var(--mantine-color-ash-7);
   max-width: 28px;
   text-align: center;
   overflow: hidden;
@@ -75,7 +75,7 @@
   font-size: 8px;
   font-weight: 600;
   line-height: 1;
-  color: var(--mantine-color-parchment-8);
+  color: var(--mantine-color-ash-8);
   text-align: center;
   max-width: 36px;
   overflow: hidden;

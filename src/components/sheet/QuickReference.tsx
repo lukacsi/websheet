@@ -15,7 +15,7 @@ export function QuickReference({ character, onChange, onTabChange }: {
     <div className={styles.pinStrip}>
       {attackPins.map((index) => {
         const attack = attacks[index];
-        return <Button key={attack.playId ?? index} variant="light" color="parchment" onClick={() => onTabChange('combat')}>
+        return <Button key={attack.playId ?? index} variant="light" color="ash" onClick={() => onTabChange('combat')}>
           {attack.name || 'Unnamed attack'} · {attack.attackBonus} · {attack.damage}
         </Button>;
       })}
@@ -23,7 +23,7 @@ export function QuickReference({ character, onChange, onTabChange }: {
         const resource = resources[index];
         const valid = resourceValid(resource);
         return <div key={resource.playId ?? index} className={styles.pin}>
-          <Text size="sm" c="parchment.1">{resource.name || 'Unnamed resource'} · {valid ? `${Math.max(0, resource.max - resource.used)}/${resource.max} left · ${resource.used} spent` : 'Invalid counts; edit in Combat'}</Text>
+          <Text size="sm" c="ash.1">{resource.name || 'Unnamed resource'} · {valid ? `${Math.max(0, resource.max - resource.used)}/${resource.max} left · ${resource.used} spent` : 'Invalid counts; edit in Combat'}</Text>
           <Group gap="xs" wrap="nowrap">
             <Button size="compact-sm" variant="subtle" aria-label={`Spend ${resource.name}`} disabled={!valid || resource.used >= resource.max}
               onClick={() => onChange({ resources: resources.map((item, i) => i === index ? adjustResource(item, 'spend') : item) })}>Spend</Button>
@@ -32,7 +32,7 @@ export function QuickReference({ character, onChange, onTabChange }: {
           </Group>
         </div>;
       })}
-      {!attackPins.length && !resourcePins.length && <Text size="sm" c="parchment.3">No pins selected</Text>}
+      {!attackPins.length && !resourcePins.length && <Text size="sm" c="ash.3">No pins selected</Text>}
     </div>
   </section>;
 }

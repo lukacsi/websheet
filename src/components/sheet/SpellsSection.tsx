@@ -15,7 +15,7 @@ const SCHOOL_NAMES: Record<string, string> = {
 };
 
 const SCHOOL_COLORS: Record<string, string> = {
-  A: 'inkBrown', C: 'teal', D: 'grape', E: 'pink',
+  A: 'slate', C: 'teal', D: 'grape', E: 'pink',
   V: 'bloodRed', I: 'indigo', N: 'gray', T: 'gold',
 };
 
@@ -98,7 +98,7 @@ export function SpellsSection({ spells, classes, character, onChange }: Props) {
         const group = grouped.get(level)!;
         return (
           <div key={level}>
-            <Text size="xs" fw={600} c="parchment.5" tt="uppercase" mb={2} style={{ letterSpacing: '0.5px' }}>
+            <Text size="xs" fw={600} c="ash.5" tt="uppercase" mb={2} style={{ letterSpacing: '0.5px' }}>
               {level === 0 ? 'Cantrips' : `Level ${level}`}
             </Text>
             <Table withRowBorders={false} verticalSpacing={2} fz="sm">
@@ -109,7 +109,7 @@ export function SpellsSection({ spells, classes, character, onChange }: Props) {
                   const rowStyle = alwaysPrepared
                     ? { borderLeft: '2px solid var(--mantine-color-gold-5)' }
                     : prepared
-                      ? { borderLeft: '2px solid var(--mantine-color-inkBrown-7)' }
+                      ? { borderLeft: '2px solid var(--mantine-color-slate-7)' }
                       : isCantrip
                         ? {}
                         : { opacity: 0.6 };
@@ -150,9 +150,9 @@ export function SpellsSection({ spells, classes, character, onChange }: Props) {
                       </Table.Td>
                       <Table.Td w={70}>
                         <Group gap={4} wrap="nowrap">
-                          {spellData?.components?.v && <Text span size="xs" c="parchment.6">V</Text>}
-                          {spellData?.components?.s && <Text span size="xs" c="parchment.6">S</Text>}
-                          {spellData?.components?.m && <Text span size="xs" c="parchment.6">M</Text>}
+                          {spellData?.components?.v && <Text span size="xs" c="ash.6">V</Text>}
+                          {spellData?.components?.s && <Text span size="xs" c="ash.6">S</Text>}
+                          {spellData?.components?.m && <Text span size="xs" c="ash.6">M</Text>}
                         </Group>
                       </Table.Td>
                       <Table.Td w={50}>
@@ -176,7 +176,7 @@ export function SpellsSection({ spells, classes, character, onChange }: Props) {
       })}
 
       {spells.length === 0 && (
-        <Text size="sm" c="parchment.6" fs="italic">No spells added yet</Text>
+        <Text size="sm" c="ash.6" fs="italic">No spells added yet</Text>
       )}
     </Stack>
   );

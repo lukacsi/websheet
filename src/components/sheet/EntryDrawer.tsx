@@ -223,7 +223,7 @@ export function EntryDrawer({ entry, allEntries, onChange, onDelete, onClose, on
           <>
             <Divider />
             <div>
-              <Text size="sm" fw={500} mb="xs" c="parchment.6">Nested under</Text>
+              <Text size="sm" fw={500} mb="xs" c="ash.6">Nested under</Text>
               <Stack gap={4}>
                 {parents.map((p) => {
                   const pConf = TYPE_CONFIG[p.type];
@@ -248,7 +248,7 @@ export function EntryDrawer({ entry, allEntries, onChange, onDelete, onClose, on
           <>
             <Divider />
             <div>
-              <Text size="sm" fw={500} mb="xs" c="parchment.6">Referenced by</Text>
+              <Text size="sm" fw={500} mb="xs" c="ash.6">Referenced by</Text>
               <Stack gap={4}>
                 {backrefs.map((ref) => {
                   const rConf = TYPE_CONFIG[ref.type];

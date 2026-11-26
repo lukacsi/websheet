@@ -42,7 +42,7 @@ export function RaceTraitsAccordion({ raceTraits, raceName, featureChoices, onFe
       <Accordion.Item value="race-traits">
         <Accordion.Control>
           <Group gap="xs">
-            <Badge size="xs" variant="light" color="inkBrown">Race</Badge>
+            <Badge size="xs" variant="light" color="slate">Race</Badge>
             <Text size="sm" fw={600}>{raceName} Traits</Text>
             {hasChoices && !hasRefOptions && listChoices.some((lc) => !(featureChoices[`race:${lc.parentName}`]?.[0])) && (
               <Badge size="xs" variant="light" color="gold">Choice needed</Badge>

@@ -168,14 +168,14 @@ export function LoadCharacter() {
 
       {!loading && !loadError && allChars.length === 0 && !search && (
         <Card padding="lg" style={cardStyle}>
-          <Text c="parchment.5" ta="center">
+          <Text c="ash.5" ta="center">
             No characters yet — <Text component="a" href="/character/new" c="gold" inherit>create your first one</Text>.
           </Text>
         </Card>
       )}
 
       {!loading && !loadError && allChars.length === 0 && search && (
-        <Text c="parchment.6">No characters matching &ldquo;{search}&rdquo;</Text>
+        <Text c="ash.6">No characters matching &ldquo;{search}&rdquo;</Text>
       )}
 
       <Stack gap="sm">
@@ -193,9 +193,9 @@ export function LoadCharacter() {
               <div>
                 <Text fw={700} size="lg">{char.name}</Text>
                 <Group gap="xs" mt={4}>
-                  <Badge size="sm" variant="light" color="inkBrown">{classLabel(char)}</Badge>
+                  <Badge size="sm" variant="light" color="slate">{classLabel(char)}</Badge>
                   {char.raceName && <Badge size="sm" variant="light" color="gold">{char.raceName}</Badge>}
-                  {char.backgroundName && <Badge size="sm" variant="light" color="parchment">{char.backgroundName}</Badge>}
+                  {char.backgroundName && <Badge size="sm" variant="light" color="ash">{char.backgroundName}</Badge>}
                 </Group>
               </div>
               {char.passphraseHash && (
@@ -220,7 +220,7 @@ export function LoadCharacter() {
         styles={{ content: { ...elevatedStyle } }}
       >
         <Stack gap="sm">
-          <Text size="sm" c="parchment.5">This character is passphrase-protected.</Text>
+          <Text size="sm" c="ash.5">This character is passphrase-protected.</Text>
           <PasswordInput
             placeholder="Enter passphrase"
             value={passphrase}

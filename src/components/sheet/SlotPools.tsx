@@ -9,7 +9,7 @@ export function SlotPools({ slots, onChange }: { slots: SpellSlots; onChange: (s
   }
   return <Stack gap="xs">
     <Text fw={600}>Separate Pact Magic pools</Text>
-    <Text size="xs" c="parchment.5">Recover on short or long rest. Mystic Arcanum is a feature, not a normal Pact slot. Track Arcanum in manual resources.</Text>
+    <Text size="xs" c="ash.5">Recover on short or long rest. Mystic Arcanum is a feature, not a normal Pact slot. Track Arcanum in manual resources.</Text>
     {pools.map((pool, index) => <Stack key={pool.classKey ?? index} gap="xs">
       <Text size="sm">Pact {index + 1} · {pool.classKey ?? 'Legacy / unassigned'} · {pool.max} × level {pool.level} · {Math.max(0, pool.max - pool.used)} remaining {pool.used > pool.max ? '· Overdrawn; spent retained' : ''}</Text>
       <Group grow>

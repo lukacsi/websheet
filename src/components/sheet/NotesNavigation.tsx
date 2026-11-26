@@ -18,7 +18,7 @@ export function NotesNavigation({ entries, matches, view, onView, onOpen, onPatc
       <MultiSelect label="Filter by types" placeholder="All entries" clearable value={view.filters} onChange={(filters) => onView({ filters })}
         data={ALL_NOTE_TYPES.map((type) => ({ value: type, label: `${NOTE_TYPE_CONFIG[type].plural} (${counts[type]})` }))} />
       <Button variant={!view.selected ? 'light' : 'subtle'} justify="start" onClick={() => onOpen(null)}>General scratchpad</Button>
-      <Text size="sm" c="parchment.4">{matches.size} entries · most recently updated</Text>
+      <Text size="sm" c="ash.4">{matches.size} entries · most recently updated</Text>
       <div className={styles.entryList}>{recentEntries(entries).filter((item) => matches.has(item.id)).map((item) => {
         const config = NOTE_TYPE_CONFIG[item.type];
         const Icon = config.icon;
@@ -27,7 +27,7 @@ export function NotesNavigation({ entries, matches, view, onView, onOpen, onPatc
             <span className={styles.entryType}><Icon size={14} aria-hidden /> {config.label}{item.checked ? ' · completed' : ''}</span>
             <strong>{item.name || 'Untitled'}</strong><span>{noteSnippet(item.detail) || 'A blank page'}</span>
           </button>
-          <Group className={styles.entryMeta}><Text size="xs" c="parchment.4">{new Date(item.updatedAt).toLocaleDateString()} · {item.links?.length ?? 0} links</Text>
+          <Group className={styles.entryMeta}><Text size="xs" c="ash.4">{new Date(item.updatedAt).toLocaleDateString()} · {item.links?.length ?? 0} links</Text>
             {(item.tags ?? []).filter((tag) => tag !== item.type).slice(0, 1).map((tag) => <Badge key={tag} size="xs" variant="light">{tag}</Badge>)}
             {item.type === 'quest' && <Checkbox size="xs" aria-label={`Complete ${item.name}`} checked={item.checked ?? false} onChange={(event) => onPatch(item.id, { checked: event.currentTarget.checked })} />}
             <ActionIcon variant="subtle" color="bloodRed" size="lg" title={`Delete ${item.name}`} aria-label={`Delete ${item.name}`} onClick={() => onDelete(item)}><IconTrash size={14} /></ActionIcon>

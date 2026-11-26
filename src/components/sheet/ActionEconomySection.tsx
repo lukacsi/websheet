@@ -110,11 +110,11 @@ export function ActionEconomySection({
           }}
         >
           <Stack gap={2} align="center">
-            <Text size="sm" fw={700} c={movementLeft > 0 ? 'parchment.2' : 'red'}>
+            <Text size="sm" fw={700} c={movementLeft > 0 ? 'ash.2' : 'red'}>
               {movementLeft} ft
             </Text>
             <Text size="xs" fw={500}>Movement</Text>
-            <Text size="xs" c="parchment.5">of {speedNum} ft</Text>
+            <Text size="xs" c="ash.5">of {speedNum} ft</Text>
           </Stack>
         </Paper>
       </Group>

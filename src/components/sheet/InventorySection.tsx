@@ -50,7 +50,7 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
     <Stack gap="xs">
       <Group gap="xs">
         <NumberInput
-          label={<Text size="xs" fw={600} c="parchment.5">Attunement Slots</Text>}
+          label={<Text size="xs" fw={600} c="ash.5">Attunement Slots</Text>}
           value={attunementSlots}
           onChange={(v) => onAttunementChange(numOrDefault(v, 3))}
           min={0}
@@ -60,7 +60,7 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
           styles={centeredInputStyles}
         />
         <NumberInput
-          label={<Text size="xs" fw={600} c="parchment.5">Used</Text>}
+          label={<Text size="xs" fw={600} c="ash.5">Used</Text>}
           value={attunedCount}
           readOnly
           size="xs"
@@ -85,12 +85,12 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
       {items.length > 0 && (
         <Table.ScrollContainer minWidth={400}>
         <Table withRowBorders verticalSpacing={2} horizontalSpacing="xs" fz="sm">
-          <Table.Thead style={{ borderBottom: '1px solid rgba(191, 157, 100, 0.15)' }}>
+          <Table.Thead style={{ borderBottom: '1px solid var(--journal-rule)' }}>
             <Table.Tr>
-              <Table.Th><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Item</Text></Table.Th>
-              <Table.Th w={50} ta="center"><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Qty</Text></Table.Th>
-              <Table.Th w={30} ta="center" title="Equipped"><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>E</Text></Table.Th>
-              <Table.Th w={30} ta="center" title="Attuned"><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>A</Text></Table.Th>
+              <Table.Th><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Item</Text></Table.Th>
+              <Table.Th w={50} ta="center"><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Qty</Text></Table.Th>
+              <Table.Th w={30} ta="center" title="Equipped"><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>E</Text></Table.Th>
+              <Table.Th w={30} ta="center" title="Attuned"><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>A</Text></Table.Th>
               <Table.Th w={30}></Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -100,7 +100,7 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
                 item.attuned
                   ? { borderLeft: '2px solid var(--mantine-color-gold-5)' }
                   : item.equipped
-                    ? { borderLeft: '2px solid var(--mantine-color-inkBrown-7)' }
+                    ? { borderLeft: '2px solid var(--mantine-color-slate-7)' }
                     : undefined
               }>
                 <Table.Td>

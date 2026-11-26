@@ -2,10 +2,12 @@
 
 ## 1. Atmosphere & Identity
 
-WebSheet is a refined fantasy journal, not a dashboard of competing widgets. Warm ink-brown surfaces, readable parchment text and antique brass establish the atmosphere. Cinzel belongs to the wordmark and character identity; ordinary controls and writing use the quieter Crimson Text face. Ornament must never compete with the player's work.
+**Lantern Slate.** WebSheet is a fast tool for the table: cool slate surfaces, neutral text, and one lantern-gold accent that marks what matters (the primary action, a checked proficiency, a key value). Other hues appear only when they carry meaning: danger, success, or the kind of a note entry. Numbers are monospaced so they scan and line up. Ornament never competes with the player's work.
 
-**Direction approved 2026-11-07:** preserve the fantasy identity and every existing
-workflow; consolidate the frame and hierarchy rather than add another skin.
+**Direction approved 2026-11-26:** Lantern Slate supersedes the 2026-11-07
+"refined fantasy journal" look (warm ink-brown, Cinzel, Crimson Text). The
+workflows and frame consolidated on 2026-11-07 are kept; only the visual layer
+changed in this step.
 
 ## 2. Color
 
@@ -13,18 +15,23 @@ All colors come from the Mantine tuples in `src/theme/index.ts`; components use 
 
 | Role | Token family | Usage |
 |---|---|---|
-| Page and surface | `dark` | Page background and layered containers |
-| Primary text | `parchment` | Body copy, headings, borders, and focus treatment |
-| Primary interaction | `inkBrown` | Default controls and warm interactive emphasis |
-| Highlight | `gold` | Primary actions and important values |
-| Destructive | `bloodRed` | Damage, failure, and destructive states |
+| Page and surface | `dark` | 9 page, 8 bars and drawers, 7 cards, 6 raised or hover, 5 rules, 4 strong borders |
+| Text | `ash` | 1 primary text, 3 strong secondary, 5 secondary, 6 tertiary (AA on `dark-7`), 7 hints only |
+| Accent (primary color) | `gold` | Filled primary actions, checked controls, active tab, focus ring, key values |
+| Secondary controls | `slate` | Neutral emphasis and the Session note kind |
+| Danger | `bloodRed` | Damage, failure and destructive actions |
+| Success / places | `moss` | Healing, success states, Location notes |
+| Warning / loot | `amber` | Warnings and Loot notes |
+| People / references | `sky` | NPC notes |
 
-Filled accent controls must meet WCAG AA text contrast. Mantine automatic contrast is the default; do not force white text onto mid-tone gold.
+- `subtle`, `light`, `transparent`, `default` and `outline` buttons and action icons without an explicit `color` render neutral (`ash` on `dark`), via the theme. Only filled controls pick up gold by default, so gold stays scarce. Pass `color` explicitly when a quiet control should carry meaning.
+- Shared CSS variables in `src/theme/global.css`: `--journal-rule` (hairlines), `--journal-wash` (hover/selection wash), `--ws-gold-wash` (selected wash), `--journal-ink`, `--journal-paper`, `--journal-surface`, `--journal-accent`. Don't write raw hex or rgba in components.
+- Filled accent controls must meet WCAG AA text contrast. Mantine automatic contrast is the default; gold fills take dark text.
 
 ## 3. Typography
 
-- Headings: `Cinzel`, then `Crimson Text`, Georgia, serif.
-- Body and labels: `Crimson Text`, Georgia, `Times New Roman`, serif; readable 17px body, 15px secondary text, 13px small labels.
+- Headings and body: `Inter Tight` (loaded in `index.html`), then system sans. Headings weight 650; body 15px, small labels 12–13.5px.
+- Numbers: `JetBrains Mono` (Mantine monospace) with tabular figures for stats, HP, modifiers, dice and slot counts. Use the `.ws-num` class or `var(--mantine-font-family-monospace)`.
 - Navigation and controls use sentence case. Reserve uppercase/letterspacing for a short section overline, not every button, tab and title.
 - Sizes use Mantine's named scale (`xs`, `sm`, `md`, `lg`, `xl`) and heading orders rather than one-off pixel values.
 - Data that must align uses tabular figures or the Mantine monospace fallback.
@@ -36,6 +43,7 @@ Filled accent controls must meet WCAG AA text contrast. Mantine automatic contra
 - Mobile layouts stack actions rather than compressing prose beside fixed-width controls.
 - Touch targets are at least 44px high where space permits and never below 24px.
 - Cards in the same row align repeated actions to a shared baseline.
+- Default radius is `sm` (4px): crisp, not pill-shaped.
 - One 56px global header; preview identity is inline, not a second banner.
 - The character header, play controls and section navigation stay in the same places on all six tabs. At desktop widths (75em and up), non-Notes tabs show abilities, saves and skills to the left and vitals to the right. Notes uses the full section width.
 - The selected section and the two desktop sidebars scroll independently. Notes retains its native editor/reading panes.
@@ -49,14 +57,14 @@ Filled accent controls must meet WCAG AA text contrast. Mantine automatic contra
 
 ### Cards
 
-- `surfaceStyle`, `cardStyle`, and `elevatedStyle` in `src/theme/styles.ts` define the three depth tiers. Use the warm `dark` palette, quiet hairlines and a single shallow shadow; do not stack glows and accent borders.
+- `surfaceStyle`, `cardStyle`, and `elevatedStyle` in `src/theme/styles.ts` define the three depth tiers. Use the `dark` slate scale, `--journal-rule` hairlines and a single shallow shadow; do not stack glows and accent borders.
 - Only cards rendered as links or buttons respond to hover. Static cards must not imply clickability.
 - Focus remains on the interactive descendant unless the card itself is the link.
 
 ### Buttons
 
 - Filled buttons use automatic foreground contrast.
-- Outline buttons use parchment text and borders.
+- Quiet variants (subtle, light, default, outline) use neutral `ash` text with `dark` fills and borders unless a `color` is passed.
 - Every button has visible hover, active, focus, and disabled states supplied by Mantine and the global focus rule.
 
 ### Header navigation
@@ -69,7 +77,7 @@ Filled accent controls must meet WCAG AA text contrast. Mantine automatic contra
 - Micro-interactions use 100–150ms transitions.
 - Animate only `transform`, `opacity`, `background-color`, `border-color`, or `box-shadow`; never animate layout dimensions or position.
 - Clickable cards may lift by 1px. Static cards do not move.
-- Keyboard focus uses the warm 2px parchment outline from `src/theme/global.css`.
+- Keyboard focus uses the 2px gold outline from `src/theme/global.css`.
 - Non-essential motion must respect the user's reduced-motion preference when introduced.
 
 ## 7. Depth & Surface
@@ -82,7 +90,7 @@ WebSheet uses a mixed tonal, border, and shadow strategy already defined in `src
 | Card | `cardStyle` | Standard content containers |
 | Elevated | `elevatedStyle` | Primary and high-attention content |
 
-No body noise texture or decorative glow: the warm palette and typography carry the atmosphere. New depth treatments must reuse these tiers before introducing another.
+No body noise texture or decorative glow. New depth treatments must reuse these tiers before introducing another.
 
 ## 8. Accessibility & preserved behavior
 

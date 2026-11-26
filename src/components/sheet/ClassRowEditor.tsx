@@ -29,10 +29,10 @@ export function ClassRowEditor({ row, index, classes, subclasses, defaultEdition
         onChange={(id) => { const sub = options.find((candidate) => candidate.id === id); onChange({ ...row, subclassId: sub?.id, subclassName: sub?.name }); }} />
       {metadata.classDef ? <TextInput label={`Effective edition ${index + 1} (catalogue, read-only)`}
         value={metadata.edition === 'classic' ? '2014' : '2024'} readOnly
-        descriptionProps={{ c: 'parchment.5' }}
+        descriptionProps={{ c: 'ash.5' }}
         description={`Source: ${metadata.classDef.source}. To change rules, use the edition-labelled Class picker above.`} /> :
       <Select label={`Edition ${index + 1} (manual)`} value={row.edition ?? null} placeholder="Inherit catalogue / sheet"
-        descriptionProps={{ c: 'parchment.5' }}
+        descriptionProps={{ c: 'ash.5' }}
         description="Manual / unresolved class: choose 2014 or 2024. Casting rules remain advisory."
         data={[{ value: 'classic', label: '2014' }, { value: 'one', label: '2024' }]} clearable
         onChange={(value) => onChange({ ...row, edition: value === 'one' || value === 'classic' ? value : undefined })} />}

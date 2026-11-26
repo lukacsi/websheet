@@ -102,7 +102,7 @@ function RenderEntryObject({ entry }: { entry: EntryObject }) {
     case 'inset':
     case 'insetReadaloud':
       return (
-        <Stack gap="xs" p="xs" style={{ borderLeft: '3px solid var(--mantine-color-inkBrown-6)', paddingLeft: 12 }}>
+        <Stack gap="xs" p="xs" style={{ borderLeft: '3px solid var(--mantine-color-slate-6)', paddingLeft: 12 }}>
           {entry.name && <Text size="sm" fw={700}><TaggedText text={entry.name} /></Text>}
           {entry.entries?.map((e, i) => <RenderEntry key={i} entry={e} />)}
         </Stack>
@@ -216,7 +216,7 @@ function RenderEntryObject({ entry }: { entry: EntryObject }) {
           </Text>
         );
       }
-      return <Text size="sm" c="parchment.6">{JSON.stringify(entry)}</Text>;
+      return <Text size="sm" c="ash.6">{JSON.stringify(entry)}</Text>;
   }
 }
 

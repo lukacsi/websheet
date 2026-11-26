@@ -70,7 +70,7 @@ export function FeatListAccordion({ feats, onFeatsChange, allFeats, featsLoading
               <Accordion.Item key={`feat-${i}`} value={`feat-${i}`}>
                 <Accordion.Control>
                   <Group gap="xs">
-                    <Badge size="xs" variant="light" color="inkBrown">
+                    <Badge size="xs" variant="light" color="slate">
                       Feat
                     </Badge>
                     {feat.featId ? (
@@ -87,7 +87,7 @@ export function FeatListAccordion({ feats, onFeatsChange, allFeats, featsLoading
                       />
                     )}
                     {feat.source === 'background' && (
-                      <Text size="xs" c="parchment.6">(background)</Text>
+                      <Text size="xs" c="ash.6">(background)</Text>
                     )}
                     <div style={{ flex: 1 }} />
                     {feat.source !== 'background' && (
@@ -107,7 +107,7 @@ export function FeatListAccordion({ feats, onFeatsChange, allFeats, featsLoading
                   {entries?.length ? (
                     <EntryRenderer entries={entries} />
                   ) : feat.featId ? (
-                    <Text size="sm" c="parchment.6">Loading...</Text>
+                    <Text size="sm" c="ash.6">Loading...</Text>
                   ) : (
                     <Textarea
                       value={feat.description ?? ''}

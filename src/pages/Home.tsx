@@ -44,32 +44,32 @@ export function Home() {
       <section className={styles.hero}>
         <Stack gap="sm">
           <Title order={3}>{resume ? 'Resume your adventure' : 'Your next adventure'}</Title>
-          <Text c="parchment.3">{resume ? `${resume.name || 'Unnamed'} · ${classLabel(resume)}` : 'Start with a blank sheet. Fill in only what you need.'}</Text>
+          <Text c="ash.3">{resume ? `${resume.name || 'Unnamed'} · ${classLabel(resume)}` : 'Start with a blank sheet. Fill in only what you need.'}</Text>
           <Group gap="sm">
           <Button component={Link} to={resume ? `/character/${resume.id}` : '/character/new'} color="gold" size="md">
             {resume ? 'Continue character' : 'Blank Sheet'}
           </Button>
-          <Button component={Link} to="/load" variant="subtle" color="parchment" size="md">Load Character</Button>
+          <Button component={Link} to="/load" variant="subtle" color="ash" size="md">Load Character</Button>
           </Group>
-          <Text size="sm" c="parchment.4">Prefer step-by-step help? <Anchor component={Link} to="/create" c="gold.3">Guided Create (optional wizard)</Anchor></Text>
+          <Text size="sm" c="ash.4">Prefer step-by-step help? <Anchor component={Link} to="/create" c="gold.3">Guided Create (optional wizard)</Anchor></Text>
         </Stack>
         <IconFeather size={84} stroke={1} className={styles.seal} aria-hidden />
       </section>
       <Stack>
         <Title order={4} className={styles.sectionHeading}>Recent characters</Title>
-        {!recent.length && <Text c="parchment.4" size="sm">No characters yet — <Anchor component={Link} to="/character/new" c="gold.3" inherit>create your first one</Anchor>.</Text>}
+        {!recent.length && <Text c="ash.4" size="sm">No characters yet — <Anchor component={Link} to="/character/new" c="gold.3" inherit>create your first one</Anchor>.</Text>}
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           {recent.map((char) => <Card key={char.id} component={Link} to={`/character/${char.id}`} padding="md" className={styles.record} style={cardStyle}>
-            <Text fw={600}>{char.name || 'Unnamed'}</Text><Text size="sm" c="parchment.3">{classLabel(char)}</Text>
+            <Text fw={600}>{char.name || 'Unnamed'}</Text><Text size="sm" c="ash.3">{classLabel(char)}</Text>
           </Card>)}
         </SimpleGrid>
         {preview && <>
           <Title order={4} className={styles.sectionHeading}>Test journals · private preview</Title>
-          <Text size="sm" c="parchment.3">Authorized isolated test data · passphrase: preview</Text>
+          <Text size="sm" c="ash.3">Authorized isolated test data · passphrase: preview</Text>
           {fixtureError && <Text role="status">Test character list unavailable. Use Load Character or recent links.</Text>}
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
             {fixtures.map((char) => <Card key={char.id} component={Link} to={`/character/${char.id}`} padding="md" className={styles.record} style={cardStyle}>
-              <Text fw={600}>{char.name || 'Unnamed'}</Text><Text size="sm" c="parchment.3">{classLabel(char)}</Text>
+              <Text fw={600}>{char.name || 'Unnamed'}</Text><Text size="sm" c="ash.3">{classLabel(char)}</Text>
             </Card>)}
           </SimpleGrid>
         </>}

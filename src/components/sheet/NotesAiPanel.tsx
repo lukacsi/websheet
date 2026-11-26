@@ -30,7 +30,7 @@ export function NotesAiPanel({ sheet, entryId, active }: { sheet: ReturnType<typ
   const jobs = ai.jobs.filter((job) => job.entryId === entryId);
   return <section aria-label="AI suggestions" className={styles.panel}>
     <Group gap="xs" justify="space-between"><Text component="h3" className={styles.heading}>AI suggestions</Text><Badge variant="light">{ai.status?.status === 'not_configured' ? 'Off' : ai.status?.characterConsent ? 'Opted in' : 'Off'}</Badge></Group>
-    <Text size="sm" c="parchment.3" mt="xs">{!ai.preview ? 'AI is available only in the isolated preview.' : !sheet.savedId ? 'Create this character before enabling AI.' : ai.status?.status === 'not_configured' ? 'Not configured — AI is off. Writing, saving and automatic name links work without it. No browser key is needed.' : 'Optional extraction from saved chunks. Suggestions are evidence-backed, not canonical facts. Review every addition.'}</Text>
+    <Text size="sm" c="ash.3" mt="xs">{!ai.preview ? 'AI is available only in the isolated preview.' : !sheet.savedId ? 'Create this character before enabling AI.' : ai.status?.status === 'not_configured' ? 'Not configured — AI is off. Writing, saving and automatic name links work without it. No browser key is needed.' : 'Optional extraction from saved chunks. Suggestions are evidence-backed, not canonical facts. Review every addition.'}</Text>
     {ai.preview && sheet.savedId && !ai.status && !ai.error && <Text size="sm" role="status">Checking AI availability…</Text>}
     {ai.status?.configured && <div className={styles.controls}>
       <Checkbox label="Allow AI for this character" checked={ai.status.characterConsent ?? false} disabled={ai.busy} onChange={(event) => ai.consent(event.currentTarget.checked)} />
@@ -42,15 +42,15 @@ export function NotesAiPanel({ sheet, entryId, active }: { sheet: ReturnType<typ
     </div>}
     {ai.error && <Text role="alert" c="red.3" size="sm">{ai.error}</Text>}
     {ai.preview && sheet.savedId && <Button variant="subtle" onClick={ai.refresh} disabled={ai.busy}>Refresh AI status</Button>}
-    <Text size="sm" c="parchment.3" className={styles.warning}>AI suggestions are not verified facts. Check names and saved-source evidence before applying; exact quotes do not prove the interpretation.</Text>
-    {!jobs.length && ai.status?.configured && !ai.error && <Text size="sm" c="parchment.3">No analysis results for this entry yet.</Text>}
+    <Text size="sm" c="ash.3" className={styles.warning}>AI suggestions are not verified facts. Check names and saved-source evidence before applying; exact quotes do not prove the interpretation.</Text>
+    {!jobs.length && ai.status?.configured && !ai.error && <Text size="sm" c="ash.3">No analysis results for this entry yet.</Text>}
     <Stack gap="sm">{jobs.map((job) => <details className={styles.job} key={job.id} open={job.state === 'review' && !job.accepted}>
       <summary className={styles.summary}>{jobLabels[job.state]}{job.accepted ? ' · opened for review' : ''}{job.cacheHit ? ' · reused result' : ''}</summary>
       {job.error && <Text role="alert" c="red.3" size="sm">{job.error.code}: {job.error.message}</Text>}
       {job.state === 'review' && !job.error && job.proposals && !job.proposals.newEntities.length && !job.proposals.relations.length && <Text size="sm">Analysis completed. No additions suggested for this saved text.</Text>}
       {job.proposals && <Stack gap="xs">
-        {job.proposals.newEntities.map((entity) => <div className={styles.proposal} key={entity.tempId}><Text fw={600}>{entity.name}</Text><Text size="xs" c="gold.2">{NOTE_TYPE_CONFIG[entity.type].label}</Text><Text size="sm">{entity.detail}</Text>{entity.evidence.length > 0 && <Text size="xs" c="parchment.3" mt="xs">Exact saved-source quotes</Text>}{entity.evidence.map((evidence, index) => <blockquote className={styles.quote} key={index}>{evidence.quote}</blockquote>)}</div>)}
-        {job.proposals.relations.map((relation, index) => <div className={styles.proposal} key={index}><Text size="sm">{referenceName(relation.from, sheet.character.notes.entries, job.proposals?.newEntities ?? [])} → {relation.kind.replaceAll('_', ' ')} → {referenceName(relation.to, sheet.character.notes.entries, job.proposals?.newEntities ?? [])}</Text>{relation.evidence.length > 0 && <Text size="xs" c="parchment.3" mt="xs">Exact saved-source quotes</Text>}{relation.evidence.map((evidence, i) => <blockquote className={styles.quote} key={i}>{evidence.quote}</blockquote>)}</div>)}
+        {job.proposals.newEntities.map((entity) => <div className={styles.proposal} key={entity.tempId}><Text fw={600}>{entity.name}</Text><Text size="xs" c="gold.2">{NOTE_TYPE_CONFIG[entity.type].label}</Text><Text size="sm">{entity.detail}</Text>{entity.evidence.length > 0 && <Text size="xs" c="ash.3" mt="xs">Exact saved-source quotes</Text>}{entity.evidence.map((evidence, index) => <blockquote className={styles.quote} key={index}>{evidence.quote}</blockquote>)}</div>)}
+        {job.proposals.relations.map((relation, index) => <div className={styles.proposal} key={index}><Text size="sm">{referenceName(relation.from, sheet.character.notes.entries, job.proposals?.newEntities ?? [])} → {relation.kind.replaceAll('_', ' ')} → {referenceName(relation.to, sheet.character.notes.entries, job.proposals?.newEntities ?? [])}</Text>{relation.evidence.length > 0 && <Text size="xs" c="ash.3" mt="xs">Exact saved-source quotes</Text>}{relation.evidence.map((evidence, i) => <blockquote className={styles.quote} key={i}>{evidence.quote}</blockquote>)}</div>)}
       </Stack>}
       <Group gap="xs" mt="sm" className={styles.actions}>
         {job.state === 'review' && <Button disabled={ai.busy || sheet.saveStatus.state !== 'saved'} onClick={(event) => { reviewTrigger.current = event.currentTarget; ai.accept(job); }}>Review / edit additions</Button>}
@@ -82,7 +82,7 @@ function DeltaReview({ delta, busy, onApply }: { delta: PreviewAiAcceptedDelta; 
       <TagsInput label="Suggested tags" value={edits.get(entry.id)?.tags ?? entry.tags ?? []} onChange={(tags) => edit(entry.id, { tags })} />
     </Stack></fieldset>)}
     {delta.links.map((link, index) => <Checkbox key={index} label={`Include relation: ${delta.newEntries.find((entry) => entry.id === link.sourceId)?.name ?? 'Existing source'} → ${link.kind} → ${delta.newEntries.find((entry) => entry.id === link.targetId)?.name ?? 'Existing target'}`} checked={links.has(index)} onChange={(event) => { const next = new Set(links); if (event.currentTarget.checked) next.add(index); else next.delete(index); setLinks(next); }} />)}
-    <Text size="sm" c="parchment.3">Selected: {chosen.size} entries · {links.size} relations. Relations to excluded entries are skipped.</Text>
+    <Text size="sm" c="ash.3">Selected: {chosen.size} entries · {links.size} relations. Relations to excluded entries are skipped.</Text>
     <Button className={styles.button} disabled={busy} onClick={() => onApply(chosen, edits, links)}>Apply chosen additions to latest notes</Button>
   </Stack>;
 }

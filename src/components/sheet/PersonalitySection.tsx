@@ -9,7 +9,7 @@ interface Props {
 }
 
 const warmLabel = (text: string) => (
-  <Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>{text}</Text>
+  <Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>{text}</Text>
 );
 
 export function PersonalitySection({ personalityTraits, ideals, bonds, flaws, onChange }: Props) {

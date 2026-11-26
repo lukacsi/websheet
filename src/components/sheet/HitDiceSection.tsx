@@ -29,9 +29,9 @@ export function HitDiceSection({ hitDice, onChange }: Props) {
         <Stack key={i} gap={2}>
           <Group gap="xs" justify="space-between" align="center">
             <Group gap="xs" align="center">
-              <Badge variant="light" color="inkBrown" size="lg">d{hd.die}</Badge>
+              <Badge variant="light" color="slate" size="lg">d{hd.die}</Badge>
               <Text size="sm" fw={600}>{hd.total - hd.used} / {hd.total}</Text>
-              <Text size="xs" c="parchment.6">remaining</Text>
+              <Text size="xs" c="ash.6">remaining</Text>
             </Group>
             <RemoveButton onClick={() => removeDie(i)} />
           </Group>
@@ -58,7 +58,7 @@ export function HitDiceSection({ hitDice, onChange }: Props) {
         </Stack>
       ))}
       {hitDice.length === 0 && (
-        <Text size="sm" c="parchment.6" fs="italic">No hit dice — add from class</Text>
+        <Text size="sm" c="ash.6" fs="italic">No hit dice — add from class</Text>
       )}
       <ActionIcon size="sm" variant="light" onClick={addDie} title="Add hit die type" aria-label="Add hit die type">
         +

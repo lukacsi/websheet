@@ -18,7 +18,7 @@ export function SpellcastingSection({ spellcastingAbility, abilities, level, spe
       {spellcastingAbility && <Text size="sm">Legacy DC {spellSaveDc(abilities[spellcastingAbility], level)} · Attack {formatModifier(spellAttackBonus(abilities[spellcastingAbility], level))}</Text>}
     </Group>
     <Text fw={600}>Shared Spellcasting slots</Text>
-    <Text size="xs" c="parchment.5">{spellSlots.calculated?.mode === 'calculated' ? 'Calculated maxima (editable)' : 'Legacy / manual maxima (default)'} · Long rest recovery. Upcast any eligible spell using a higher slot; learning uses its own class level.</Text>
+    <Text size="xs" c="ash.5">{spellSlots.calculated?.mode === 'calculated' ? 'Calculated maxima (editable)' : 'Legacy / manual maxima (default)'} · Long rest recovery. Upcast any eligible spell using a higher slot; learning uses its own class level.</Text>
     <details><summary>Manual shared slot levels 1–9 (maximum and spent)</summary>
       <Stack gap="xs" mt="xs">{Array.from({ length: 9 }, (_, index) => {
         const max = spellSlots.max[index] ?? 0;

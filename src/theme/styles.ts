@@ -18,14 +18,14 @@ export const cardStyle = {
 export const elevatedStyle = {
   backgroundColor: 'var(--mantine-color-dark-7)',
   border: '1px solid var(--journal-rule)',
-  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.12)',
+  boxShadow: '0 1px 2px rgba(0, 0, 0, 0.24)',
 } as const;
 
 /* ── Decorative ── */
 
-/** Warm border for section dividers. */
+/** Hairline for section dividers. */
 export const sectionDivider = {
-  borderColor: 'rgba(191, 157, 100, 0.15)',
+  borderColor: 'var(--journal-rule)',
 } as const;
 
 /* ── Input styles ── */
@@ -39,7 +39,7 @@ export const centeredBoldInputStyles = {
 };
 
 export const centeredLargeInputStyles = {
-  input: { textAlign: 'center' as const, fontWeight: 700, fontSize: 18 },
+  input: { textAlign: 'center' as const, fontWeight: 600, fontSize: 18, fontFamily: 'var(--mantine-font-family-monospace)' },
 };
 
 export const centeredCompactInputStyles = {
@@ -62,6 +62,6 @@ export const drawerStyles = {
   content: { backgroundColor: 'var(--mantine-color-dark-8)' },
   header: {
     backgroundColor: 'var(--mantine-color-dark-8)',
-    borderBottom: '1px solid rgba(191, 157, 100, 0.12)',
+    borderBottom: '1px solid var(--journal-rule)',
   },
 };

@@ -72,17 +72,17 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
     <Stack gap="xs">
       {attacks.length > 0 && (
         <Table withRowBorders verticalSpacing={2} horizontalSpacing="xs" fz="sm">
-          <Table.Thead style={{ borderBottom: '1px solid rgba(191, 157, 100, 0.15)' }}>
+          <Table.Thead style={{ borderBottom: '1px solid var(--journal-rule)' }}>
             <Table.Tr>
-              <Table.Th><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Name</Text></Table.Th>
-              <Table.Th w={80} ta="center"><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Atk Bonus</Text></Table.Th>
-              <Table.Th><Text size="xs" fw={600} c="parchment.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Damage/Type</Text></Table.Th>
+              <Table.Th><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Name</Text></Table.Th>
+              <Table.Th w={80} ta="center"><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Atk Bonus</Text></Table.Th>
+              <Table.Th><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Damage/Type</Text></Table.Th>
               <Table.Th w={30} />
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
             {attacks.map((attack, i) => (
-              <Table.Tr key={i} style={attack.itemId ? { borderLeft: '2px solid var(--mantine-color-inkBrown-8)' } : undefined}>
+              <Table.Tr key={i} style={attack.itemId ? { borderLeft: '2px solid var(--mantine-color-slate-8)' } : undefined}>
                 <Table.Td>
                   {attack.itemId ? (
                     <WikiLink tagType="item" name={attack.name} />
@@ -106,7 +106,7 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
                     variant="unstyled"
                     ta="center"
                     placeholder="+0"
-                    styles={{ input: { textAlign: 'center', fontFamily: 'monospace' } }}
+                    styles={{ input: { textAlign: 'center', fontFamily: 'var(--mantine-font-family-monospace)' } }}
                   />
                 </Table.Td>
                 <Table.Td>
@@ -117,7 +117,7 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
                     size="xs"
                     variant="unstyled"
                     placeholder="1d8+3 slashing"
-                    styles={{ input: { fontFamily: 'monospace' } }}
+                    styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
                   />
                 </Table.Td>
                 <Table.Td>

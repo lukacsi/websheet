@@ -95,7 +95,7 @@ export function NotesSection({ sheet, active, focused, onWritingFocus }: { sheet
     {view.page!=='journal' && view.capture.trim() && <button className={journal.draftCue} onClick={()=>{ change({page:'journal'}); requestAnimationFrame(()=>captureInput.current?.focus()); }}>Finish your unsent quick note →</button>}
     {active && view.page === 'constellation' && <NotesConstellation key={draftScope} notes={notes} analysis={analysis} onOpen={id=>change({ page:'journal', selected:id, fromOutline:false, back:null })} />}
     <div hidden={view.page !== 'outline'} className={styles.outlinePage}>
-      <Group justify="space-between" mb="xs"><Text fw={600}>Outline · manual hierarchy</Text><Text size="sm" c="parchment.3">Open a node to write · / adds a root</Text></Group>
+      <Group justify="space-between" mb="xs"><Text fw={600}>Outline · manual hierarchy</Text><Text size="sm" c="ash.3">Open a node to write · / adds a root</Text></Group>
       <div ref={outlineCanvas} className={styles.outlineCanvas} role="tree" aria-label="Full outline" onScroll={(event) => change({ outlineScroll: event.currentTarget.scrollTop })}>
         <Outline compact={false} entries={notes.entries} onChange={(entries) => update({ notes: { ...notes, entries } })} onOpenEntry={(id) => { open(id); change({ fromOutline: true }); }}
           focusRequest={focusRequest} onFocusHandled={() => setFocusRequest(null)} collapsedPaths={view.collapsed} onCollapsedChange={(collapsed) => change({ collapsed })}

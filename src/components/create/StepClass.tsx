@@ -223,7 +223,7 @@ export function StepClass() {
       </Group>
 
       {!classId && !loading && (
-        <Text size="sm" c="parchment.6" ta="center" py="xl" fs="italic">
+        <Text size="sm" c="ash.6" ta="center" py="xl" fs="italic">
           Select a class to see its features and abilities.
         </Text>
       )}
@@ -382,7 +382,7 @@ export function StepClass() {
                           <Title order={5} c="orange">
                             Level {lvl}: {ref.name}
                           </Title>
-                          <Text size="xs" c="parchment.6">{cls.source}</Text>
+                          <Text size="xs" c="ash.6">{cls.source}</Text>
                         </Group>
                         {featureEntries?.length ? (
                           <>
@@ -397,7 +397,7 @@ export function StepClass() {
                             )}
                           </>
                         ) : (
-                          <Text size="sm" c="parchment.6">Details not available.</Text>
+                          <Text size="sm" c="ash.6">Details not available.</Text>
                         )}
                       </Stack>
                     );
@@ -412,7 +412,7 @@ export function StepClass() {
                           <Title order={5} c="grape">
                             Level {lvl}: {feature.name}
                           </Title>
-                          <Text size="xs" c="parchment.6">{selectedSubclass?.source}</Text>
+                          <Text size="xs" c="ash.6">{selectedSubclass?.source}</Text>
                         </Group>
                         {featureEntries?.length ? (
                           <>
@@ -427,7 +427,7 @@ export function StepClass() {
                             )}
                           </>
                         ) : (
-                          <Text size="sm" c="parchment.6">Details not available.</Text>
+                          <Text size="sm" c="ash.6">Details not available.</Text>
                         )}
                       </Stack>
                     );

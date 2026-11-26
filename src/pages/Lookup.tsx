@@ -134,7 +134,7 @@ export function Lookup() {
         {loading && <Center py="lg"><Loader size="sm" /></Center>}
 
         {!loading && query.trim().length >= 2 && results.length === 0 && (
-          <Text c="parchment.6" ta="center" py="lg">No results for "{query}"</Text>
+          <Text c="ash.6" ta="center" py="lg">No results for "{query}"</Text>
         )}
 
         {!loading && results.map((r) => (
@@ -150,11 +150,11 @@ export function Lookup() {
             <Group justify="space-between" wrap="nowrap">
               <div style={{ minWidth: 0 }}>
                 <Text fw={600} truncate>{r.name}</Text>
-                {r.extra && <Text size="xs" c="parchment.6" truncate>{r.extra}</Text>}
+                {r.extra && <Text size="xs" c="ash.6" truncate>{r.extra}</Text>}
               </div>
               <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
                 <Badge size="xs" variant="light" color="gold">{r.category}</Badge>
-                {r.source && <Badge size="xs" variant="light" color="parchment">{r.source}</Badge>}
+                {r.source && <Badge size="xs" variant="light" color="ash">{r.source}</Badge>}
               </Group>
             </Group>
           </Card>

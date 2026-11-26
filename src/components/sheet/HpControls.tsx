@@ -30,7 +30,7 @@ export function HpControls({ character, onChange }: { character: Character; onCh
   return <section aria-label="Hit points" className={styles.hp}>
     <Group gap="xs" justify="space-between" wrap="nowrap">
       <div>
-        <Text fw={700} c="parchment.1" className={styles.hpValue}>HP {String(character.hp)} / {String(character.maxHp)} <Text span size="sm" c="parchment.3">· Temp {String(character.tempHp)}</Text></Text>
+        <Text fw={700} c="ash.1" className={styles.hpValue}>HP {String(character.hp)} / {String(character.maxHp)} <Text span size="sm" c="ash.3">· Temp {String(character.tempHp)}</Text></Text>
         {hpPercent !== null && <div className={styles.hpTrack} role="meter" aria-label="Current hit points" aria-valuemin={0} aria-valuemax={character.maxHp} aria-valuenow={Math.min(character.hp, character.maxHp)} aria-valuetext={`${character.hp} of ${character.maxHp} hit points`}>
           <span data-health={hpPercent <= 25 ? 'critical' : hpPercent <= 50 ? 'low' : 'healthy'} style={{ width: `${hpPercent}%` }} />
         </div>}
@@ -53,7 +53,7 @@ export function HpControls({ character, onChange }: { character: Character; onCh
         </Stack></Popover.Dropdown>
       </Popover>
     </Group>
-    <Text size="xs" c="parchment.2" role="status" className={styles.adjustment} hidden={validState && !last && !error && (input === '' || amount !== null)}>
+    <Text size="xs" c="ash.2" role="status" className={styles.adjustment} hidden={validState && !last && !error && (input === '' || amount !== null)}>
       {!validState ? 'Invalid legacy HP values. Use Edit HP to repair before adjusting.' : input !== '' && amount === null ? 'Amount must be a positive safe whole number.' : error || (last
         ? `${last.kind === 'damage' ? 'Damage' : 'Heal'} requested ${last.requested}: ${last.actualHP} HP ${last.kind === 'damage' ? 'lost' : 'restored'}, ${-last.tempDelta} Temp spent.`
         : 'Temp absorbs damage first · healing caps at maximum.')}

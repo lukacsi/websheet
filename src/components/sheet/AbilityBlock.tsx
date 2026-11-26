@@ -10,8 +10,8 @@ const ABILITIES: AbilityKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const ABILITY_COLORS: Record<AbilityKey, string> = {
   str: 'var(--mantine-color-bloodRed-6)',
   dex: 'var(--mantine-color-gold-6)',
-  con: 'var(--mantine-color-inkBrown-6)',
-  int: 'var(--mantine-color-parchment-6)',
+  con: 'var(--mantine-color-slate-6)',
+  int: 'var(--mantine-color-ash-6)',
   wis: 'var(--mantine-color-gold-8)',
   cha: 'var(--mantine-color-bloodRed-8)',
 };
@@ -49,10 +49,10 @@ export function AbilityBlock({
             ta="center"
             style={{ ...elevatedStyle, borderLeft: `2px solid ${ABILITY_COLORS[key]}` }}
           >
-            <Text size="xs" tt="uppercase" fw={700} c="parchment.3" mb={2}>
+            <Text size="xs" tt="uppercase" fw={700} c="ash.3" mb={2}>
               {ABILITY_NAMES[key].slice(0, 3)}
             </Text>
-            <Text fw={800} size="xl" c={mod >= 0 ? 'parchment.2' : 'bloodRed.4'} lh={1.1}>
+            <Text fw={800} size="xl" c={mod >= 0 ? 'ash.2' : 'bloodRed.4'} lh={1.1}>
               {formatModifier(mod)}
             </Text>
             <NumberInput
@@ -75,7 +75,7 @@ export function AbilityBlock({
                 title="Saving throw proficiency"
                 styles={{ input: { cursor: 'pointer' } }}
               />
-              <Text size="xs" fw={500} c="parchment.6">
+              <Text size="xs" fw={500} c="ash.6">
                 Save {formatModifier(save)}
               </Text>
             </Group>

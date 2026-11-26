@@ -34,7 +34,7 @@ export function QuickCasting({ character, onChange, onEditClasses }: {
       </Text>)}
     <Button variant="subtle" onClick={onEditClasses}>Edit / repair class casting</Button>
     <Text fw={600}>Stored shared slots · {slots.calculated?.mode === 'calculated' ? 'calculated maxima' : 'manual / legacy maxima'}</Text>
-    <Text size="xs" c="parchment.3">Actual spent counts only. Suggestions are never applied here; overdrawn counts are retained.</Text>
+    <Text size="xs" c="ash.3">Actual spent counts only. Suggestions are never applied here; overdrawn counts are retained.</Text>
     {Array.from({ length: Math.max(slots.max.length, slots.used.length) }, (_, index) => {
       const max = slots.max[index] ?? 0;
       const used = slots.used[index] ?? 0;

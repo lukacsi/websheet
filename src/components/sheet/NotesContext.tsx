@@ -15,14 +15,14 @@ export function NotesContext({ entry, entries, analysis, sourceId, onChange, onO
     return <Button key={id} variant="subtle" fullWidth justify="start" onClick={() => onOpen(id)}>{label ?? target?.name ?? `Missing entry: ${id}`}</Button>;
   }
   return <Stack gap="md">
-    <div><Text fw={600} c="parchment.2">Mentioned here · automatic</Text>
-      <Text size="sm" c="parchment.4">Unambiguous names and aliases. No prose is changed.</Text>
+    <div><Text fw={600} c="ash.2">Mentioned here · automatic</Text>
+      <Text size="sm" c="ash.4">Unambiguous names and aliases. No prose is changed.</Text>
       {[...mentioned].map((id) => linkButton(id))}
       {!mentioned.size && <Text size="sm">No named mentions yet.</Text>}
     </div>
     <div><Text fw={600}>Backlinks · automatic</Text>
       {backlinks.map((backlink) => linkButton(backlink.sourceEntryId))}
-      {!backlinks.length && <Text size="sm" c="parchment.4">No other entries mention this name.</Text>}
+      {!backlinks.length && <Text size="sm" c="ash.4">No other entries mention this name.</Text>}
     </div>
     {entry && <>
       <Select label="Entry type" value={entry.type} data={ALL_NOTE_TYPES.map((type) => ({ value: type, label: NOTE_TYPE_CONFIG[type].label }))}

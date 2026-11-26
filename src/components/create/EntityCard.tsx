@@ -21,13 +21,13 @@ export function EntityCard({ name, source, badges, entries, children }: EntityCa
       <Stack gap="sm">
         <Group justify="space-between">
           <Text fw={700} size="lg">{name}</Text>
-          <Text size="xs" c="parchment.6">{source}</Text>
+          <Text size="xs" c="ash.6">{source}</Text>
         </Group>
 
         {badges && badges.length > 0 && (
           <Group gap="xs">
             {badges.map(b => (
-              <Badge key={b} size="sm" variant="light" color="inkBrown">{b}</Badge>
+              <Badge key={b} size="sm" variant="light" color="slate">{b}</Badge>
             ))}
           </Group>
         )}

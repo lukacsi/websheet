@@ -59,7 +59,7 @@ export function SpellDetail({ data }: Props) {
 
   return (
     <Stack gap="sm">
-      <Text size="sm" c="parchment.6" fs="italic">{levelLabel}</Text>
+      <Text size="sm" c="ash.6" fs="italic">{levelLabel}</Text>
 
       <Group gap="xs" wrap="wrap">
         {spell.isRitual && <Badge size="xs" color="gold" variant="light">Ritual</Badge>}
@@ -91,9 +91,9 @@ export function SpellDetail({ data }: Props) {
         <>
           <Divider />
           <Group gap={4} wrap="wrap">
-            <Text size="xs" c="parchment.5">Classes:</Text>
+            <Text size="xs" c="ash.5">Classes:</Text>
             {spell.classes.map(c => (
-              <Badge key={c} size="xs" variant="outline" color="inkBrown">{c}</Badge>
+              <Badge key={c} size="xs" variant="outline" color="slate">{c}</Badge>
             ))}
           </Group>
         </>

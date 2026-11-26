@@ -65,7 +65,7 @@ export function StepBackground() {
       )}
 
       {!backgroundId && !loading && (
-        <Text size="sm" c="parchment.6" ta="center" py="xl" fs="italic">
+        <Text size="sm" c="ash.6" ta="center" py="xl" fs="italic">
           Select a background to see its benefits and features.
         </Text>
       )}
@@ -137,7 +137,7 @@ export function StepBackground() {
               <Text size="sm" fw={500}>Origin Feat:</Text>
               <Group gap={4}>
                 {background.feats.map(f => (
-                  <Badge key={f} size="sm" variant="light" color="inkBrown">{formatFeat(f)}</Badge>
+                  <Badge key={f} size="sm" variant="light" color="slate">{formatFeat(f)}</Badge>
                 ))}
               </Group>
             </Group>

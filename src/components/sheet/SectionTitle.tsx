@@ -6,7 +6,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
     <Title
       order={5}
       size="sm"
-      c="parchment.2"
+      c="ash.2"
       mt="md"
       mb="sm"
       style={{ paddingBottom: 'var(--mantine-spacing-xs)', borderBottom: '1px solid var(--journal-rule)', letterSpacing: '0.03em' }}

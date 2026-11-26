@@ -125,7 +125,7 @@ export function FeaturesSection({
       </Stack></details>}
 
       {!loading && !hasContent && (
-        <Text size="sm" c="parchment.6">Select a class, race, or background to see features.</Text>
+        <Text size="sm" c="ash.6">Select a class, race, or background to see features.</Text>
       )}
 
       {raceTraits && showRace && (
@@ -139,7 +139,7 @@ export function FeaturesSection({
 
       {bgFeature && showBg && bgFeature.featureName && (
         <>
-          {raceTraits && showRace && <Divider color="parchment.8" />}
+          {raceTraits && showRace && <Divider color="ash.8" />}
           <BackgroundFeatureAccordion bgFeature={bgFeature} />
         </>
       )}
@@ -147,7 +147,7 @@ export function FeaturesSection({
       {filteredFeatures.length > 0 && (
         <>
           {((raceTraits && showRace) || (bgFeature && showBg && bgFeature.featureName)) && (
-            <Divider label="Class Features" labelPosition="left" color="parchment.8" styles={{ label: { color: 'var(--mantine-color-parchment-6)', fontSize: 11 } }} />
+            <Divider label="Class Features" labelPosition="left" color="ash.8" styles={{ label: { color: 'var(--mantine-color-ash-6)', fontSize: 11 } }} />
           )}
           <ClassFeaturesAccordion
             features={filteredFeatures}
@@ -158,7 +158,7 @@ export function FeaturesSection({
       )}
 
       {((raceTraits && showRace) || (bgFeature && showBg) || filteredFeatures.length > 0) && (
-        <Divider label="Feats" labelPosition="left" color="parchment.8" styles={{ label: { color: 'var(--mantine-color-parchment-6)', fontSize: 11 } }} />
+        <Divider label="Feats" labelPosition="left" color="ash.8" styles={{ label: { color: 'var(--mantine-color-ash-6)', fontSize: 11 } }} />
       )}
       <FeatListAccordion
         feats={q ? feats.filter((f) => f.name.toLowerCase().includes(q)) : feats}

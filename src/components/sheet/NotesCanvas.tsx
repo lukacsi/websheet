@@ -40,7 +40,7 @@ export function NotesCanvas({ entry, text, sourceId, spans, entryIds, view, acti
   return <section className={styles.canvas} aria-label="Note canvas">
     <div className={styles.canvasHeader}>
        <Group gap="xs" className={styles.canvasTitleRow}>
-       <Text span size="xs" c="parchment.3" className={styles.canvasKind} aria-label="Entry kind">{entry ? NOTE_TYPE_CONFIG[entry.type].label : 'Quick notes'}{entry?.type==='session' ? ' log' : ''}</Text>
+       <Text span size="xs" c="ash.3" className={styles.canvasKind} aria-label="Entry kind">{entry ? NOTE_TYPE_CONFIG[entry.type].label : 'Quick notes'}{entry?.type==='session' ? ' log' : ''}</Text>
       {entry ? <TextInput className={styles.titleField} aria-label="Entry title" value={entry.name} onChange={(event) => onName(event.currentTarget.value)} variant="unstyled" classNames={{ input: styles.title }} />
          : <h2 className={styles.title}>General scratchpad</h2>}
        <Button variant="subtle" px="xs" className={styles.focusButton} onClick={onWritingFocus}>Focus writing</Button>
@@ -55,16 +55,16 @@ export function NotesCanvas({ entry, text, sourceId, spans, entryIds, view, acti
       </Group>
     </div>
     <div className={`${styles.panes} ${view.mode === 'split' ? styles.split : ''}`}>
-      {view.mode !== 'preview' && <div className={styles.pane}><Text component="label" htmlFor="notes-markdown" size="sm" c="parchment.4" className={styles.paneLabel}>Notes</Text>
+      {view.mode !== 'preview' && <div className={styles.pane}><Text component="label" htmlFor="notes-markdown" size="sm" c="ash.4" className={styles.paneLabel}>Notes</Text>
         <textarea id="notes-markdown" ref={editor} className={styles.editor} value={text} spellCheck placeholder={entry?.type==='session' ? 'What happened at the table?' : 'Write your notes here…'}
           onChange={(event) => { onBody(event.currentTarget.value); remember(event.currentTarget); }} onSelect={(event) => { if (document.activeElement === event.currentTarget) remember(event.currentTarget); }} onScroll={(event) => remember(event.currentTarget)} />
       </div>}
-      {view.mode !== 'write' && <div className={styles.pane}><Text size="sm" c="parchment.4" className={styles.paneLabel}>Reading view · names become links</Text>
+      {view.mode !== 'write' && <div className={styles.pane}><Text size="sm" c="ash.4" className={styles.paneLabel}>Reading view · names become links</Text>
         <div ref={preview} role="region" aria-label="Reading view" tabIndex={0} className={styles.preview} onScroll={(event) => onView({ positions: { ...view.positions, [`preview:${sourceId}`]: { start: 0, end: 0, scroll: event.currentTarget.scrollTop } } })}>
           <NotesMarkdown text={text} spans={spans} entryIds={entryIds} onOpen={onOpen} />
         </div>
       </div>}
     </div>
-    <Text size="sm" c="parchment.4" className={styles.footer}>{text.trim() ? text.trim().split(/\s+/u).length.toLocaleString() : 0} words</Text>
+    <Text size="sm" c="ash.4" className={styles.footer}>{text.trim() ? text.trim().split(/\s+/u).length.toLocaleString() : 0} words</Text>
   </section>;
 }

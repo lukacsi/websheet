@@ -34,7 +34,7 @@ export function ItemDetail({ data }: Props) {
         <Badge size="xs" variant="outline">{item.source}</Badge>
       </Group>
 
-      {attunement && <Text size="xs" c="parchment.6" fs="italic">{attunement}</Text>}
+      {attunement && <Text size="xs" c="ash.6" fs="italic">{attunement}</Text>}
 
       <Divider />
 
@@ -57,7 +57,7 @@ export function ItemDetail({ data }: Props) {
         <DetailRow label="Properties" value={item.properties.join(', ')} />
       )}
       {item.stealthDisadvantage && (
-        <Text size="sm" c="parchment.6">Stealth disadvantage</Text>
+        <Text size="sm" c="ash.6">Stealth disadvantage</Text>
       )}
 
       {/* Item group: list of member items as clickable links */}

@@ -260,7 +260,7 @@ export function CombatFeaturesSection({
                     {suggestedFeatures.map((f) => (
                       <Menu.Item key={f.id} onClick={() => onPinFeature(f.id)}>
                         <Text size="sm">{f.name}</Text>
-                        <Text size="xs" c="parchment.5" lineClamp={1}>{f.description}</Text>
+                        <Text size="xs" c="ash.5" lineClamp={1}>{f.description}</Text>
                       </Menu.Item>
                     ))}
                   </>
@@ -321,7 +321,7 @@ export function CombatFeaturesSection({
                     <Menu.Label>Quick-cast (bonus/reaction)</Menu.Label>
                     {suggestedSpells.map((s) => (
                       <Menu.Item key={s.id} onClick={() => onPinSpell(s.id)}>
-                        {s.name} <Text component="span" size="xs" c="parchment.5">({s.castingTime})</Text>
+                        {s.name} <Text component="span" size="xs" c="ash.5">({s.castingTime})</Text>
                       </Menu.Item>
                     ))}
                   </>
@@ -344,14 +344,14 @@ export function CombatFeaturesSection({
 
       {pinnedFeatureItems.length === 0 && pinnedSpellItems.length === 0 &&
        suggestedFeatures.length === 0 && suggestedSpells.length === 0 && (
-        <Text size="xs" c="parchment.5" fs="italic">
+        <Text size="xs" c="ash.5" fs="italic">
           No combat features found. Pin features from the Features tab.
         </Text>
       )}
 
       {/* Auto-show suggested features even before pinning */}
       {pinnedFeatureItems.length === 0 && suggestedFeatures.length > 0 && (
-        <Text size="xs" c="parchment.5" fs="italic" mb={-4}>
+        <Text size="xs" c="ash.5" fs="italic" mb={-4}>
           {suggestedFeatures.length} combat-relevant features found — pin to keep here
         </Text>
       )}
@@ -375,14 +375,14 @@ export function CombatFeaturesSection({
                   {tagType ? (
                     <WikiLink tagType={tagType} name={f.name} source={isClassFeature ? f.source : undefined} />
                   ) : (
-                    <Text size="sm" fw={600} c="parchment.2">{f.name}</Text>
+                    <Text size="sm" fw={600} c="ash.2">{f.name}</Text>
                   )}
-                  {isClassFeature && <Text size="xs" c="parchment.5">Lv {f.level}</Text>}
-                  {badge && <Text size="xs" c="parchment.6" fs="italic">{badge}</Text>}
+                  {isClassFeature && <Text size="xs" c="ash.5">Lv {f.level}</Text>}
+                  {badge && <Text size="xs" c="ash.6" fs="italic">{badge}</Text>}
                 </Group>
-                {f.description && <Text size="xs" c="parchment.4" lineClamp={2}>{f.description}</Text>}
+                {f.description && <Text size="xs" c="ash.4" lineClamp={2}>{f.description}</Text>}
               </Stack>
-              <ActionIcon size="sm" variant="subtle" color="parchment" onClick={() => onUnpinFeature(f.id)} title="Unpin">
+              <ActionIcon size="sm" variant="subtle" color="ash" onClick={() => onUnpinFeature(f.id)} title="Unpin">
                 <IconPinnedOff size={14} />
               </ActionIcon>
             </Group>
@@ -395,9 +395,9 @@ export function CombatFeaturesSection({
           <Group justify="space-between" wrap="nowrap">
             <Group gap={4}>
                {spells.some((spell) => spell.spellId === s.id && spell.custom) ? <Text size="sm">{s.name}</Text> : <WikiLink tagType="spell" name={s.name} />}
-              <Text size="xs" c="parchment.5">{s.castingTime}</Text>
+              <Text size="xs" c="ash.5">{s.castingTime}</Text>
             </Group>
-            <ActionIcon size="sm" variant="subtle" color="parchment" onClick={() => onUnpinSpell(s.id)} title="Unpin">
+            <ActionIcon size="sm" variant="subtle" color="ash" onClick={() => onUnpinSpell(s.id)} title="Unpin">
               <IconPinnedOff size={14} />
             </ActionIcon>
           </Group>

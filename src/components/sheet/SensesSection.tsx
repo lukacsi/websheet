@@ -29,7 +29,7 @@ export function SensesSection({ abilities, skillProficiencies, level }: Props) {
       <Stack gap={4}>
         {senses.map((s) => (
           <Group key={s.label} justify="space-between">
-            <Text size="xs" c="parchment.5">{s.label}</Text>
+            <Text size="xs" c="ash.5">{s.label}</Text>
             <Text size="sm" fw={600}>{s.value}</Text>
           </Group>
         ))}

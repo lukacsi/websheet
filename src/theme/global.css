@@ -1,9 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap');
-
 :root {
   color-scheme: dark;
-  --journal-rule: rgba(201, 173, 127, 0.16);
-  --journal-wash: rgba(201, 173, 127, 0.07);
+  /* Lantern Slate surface tokens (see DESIGN.md). */
+  --journal-rule: rgba(154, 161, 171, 0.16);
+  --journal-wash: rgba(154, 161, 171, 0.07);
+  --journal-ink: var(--mantine-color-ash-1);
+  --journal-paper: var(--mantine-color-dark-7);
+  --journal-surface: var(--mantine-color-dark-8);
+  --journal-accent: var(--mantine-color-gold-4);
+  --ws-gold-wash: rgba(230, 184, 92, 0.12);
 }
 
 .mantine-Notifications-root[data-position^='bottom'] { bottom: calc(5rem + env(safe-area-inset-bottom)); }
@@ -12,13 +16,14 @@
 
 body {
   background-color: var(--mantine-color-dark-9);
-  color: var(--mantine-color-parchment-2);
+  color: var(--mantine-color-ash-1);
   margin: 0;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
   font-variant-numeric: lining-nums;
 }
 
-/* Warm focus ring */
+/* Lantern focus ring */
 *:focus-visible {
   outline: 2px solid var(--mantine-color-gold-3) !important;
   outline-offset: 2px;
@@ -26,8 +31,8 @@ body {
 
 /* Selection color */
 ::selection {
-  background-color: rgba(191, 157, 100, 0.25);
-  color: var(--mantine-color-parchment-1);
+  background-color: rgba(230, 184, 92, 0.28);
+  color: var(--mantine-color-ash-0);
 }
 
 /* Smooth transitions on interactive elements */
@@ -43,10 +48,10 @@ a {
   a.mantine-Card-root:hover, button.mantine-Card-root:hover { background-color: var(--mantine-color-dark-6) !important; }
 }
 
-.mantine-Tabs-tab[data-active] { color: var(--mantine-color-gold-2); border-color: var(--mantine-color-gold-4); }
+.mantine-Tabs-tab[data-active] { color: var(--mantine-color-ash-0); border-color: var(--mantine-color-gold-4); }
 .mantine-Table-tr:hover { background-color: var(--journal-wash); }
 .mantine-Select-option[data-highlighted] { background-color: var(--journal-wash); }
-.mantine-Select-option[data-selected] { background-color: var(--mantine-color-inkBrown-9); }
+.mantine-Select-option[data-selected] { background-color: var(--ws-gold-wash); color: var(--mantine-color-gold-3); }
 .mantine-Popover-dropdown, .mantine-Menu-dropdown { background: var(--mantine-color-dark-7); border-color: var(--mantine-color-dark-4); }
 .mantine-Input-input { transition-property: border-color, background-color; }
 .mantine-Button-root, .mantine-Input-input, .mantine-SegmentedControl-label { font-variant-numeric: lining-nums tabular-nums; }
@@ -65,18 +70,18 @@ a {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--mantine-color-inkBrown-8);
+  background: var(--mantine-color-dark-4);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--mantine-color-inkBrown-6);
+  background: var(--mantine-color-dark-3);
 }
 
 /* Firefox scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--mantine-color-inkBrown-8) var(--mantine-color-dark-9);
+  scrollbar-color: var(--mantine-color-dark-4) var(--mantine-color-dark-9);
 }
 
 /* Keyboard hint chips used in outline hint text */
@@ -86,10 +91,13 @@ kbd {
   font-family: var(--mantine-font-family-monospace, monospace);
   font-size: 10px;
   font-weight: 600;
-  color: var(--mantine-color-gold-3);
+  color: var(--mantine-color-ash-2);
   background-color: var(--mantine-color-dark-6);
-  border: 1px solid var(--mantine-color-inkBrown-8);
+  border: 1px solid var(--mantine-color-dark-4);
   border-radius: 3px;
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
+
+/* Numbers that line up: stats, HP, modifiers, slot counts. */
+.ws-num { font-family: var(--mantine-font-family-monospace); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }

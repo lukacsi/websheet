@@ -24,7 +24,7 @@ export function ClassFeaturesAccordion({ features, featureChoices, onFeatureChoi
           <Accordion.Item key={f.id ?? f.name} value={f.id ?? f.name}>
             <Accordion.Control>
               <Group gap="xs">
-                <Badge size="xs" variant="light" color="inkBrown">
+                <Badge size="xs" variant="light" color="slate">
                   {f.className} Lv {f.level}
                 </Badge>
                 {f.isSubclassFeature && (

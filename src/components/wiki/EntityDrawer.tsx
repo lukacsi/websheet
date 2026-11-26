@@ -32,7 +32,7 @@ function DrawerContent({ target }: { target: WikiTarget }) {
 
   if (error) {
     return (
-      <Text c="parchment.6" ta="center" mt="xl">
+      <Text c="ash.6" ta="center" mt="xl">
         {error === 'Not found'
           ? `No data available for "${target.name}" yet.`
           : error}

@@ -28,7 +28,7 @@ export function AppearanceSection({ appearance, portraitUrl, onChange, onPortrai
         {FIELDS.map(({ key, label }) => (
           <TextInput
             key={key}
-            label={<Text size="xs" fw={600} c="parchment.5">{label}</Text>}
+            label={<Text size="xs" fw={600} c="ash.5">{label}</Text>}
             value={appearance[key]}
             onChange={(e) => updateField(key, e.currentTarget.value)}
             size="xs"
@@ -39,7 +39,7 @@ export function AppearanceSection({ appearance, portraitUrl, onChange, onPortrai
 
       <Group gap="md" align="flex-start">
         <TextInput
-          label={<Text size="xs" fw={600} c="parchment.5">Portrait URL</Text>}
+          label={<Text size="xs" fw={600} c="ash.5">Portrait URL</Text>}
           value={portraitUrl ?? ''}
           onChange={(e) => onPortraitChange(e.currentTarget.value)}
           size="xs"
@@ -59,7 +59,7 @@ export function AppearanceSection({ appearance, portraitUrl, onChange, onPortrai
           />
         )}
         {!portraitUrl && (
-          <Text size="xs" c="parchment.6" mt={24}>No portrait</Text>
+          <Text size="xs" c="ash.6" mt={24}>No portrait</Text>
         )}
       </Group>
     </Stack>

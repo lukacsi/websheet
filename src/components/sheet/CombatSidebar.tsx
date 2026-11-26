@@ -29,7 +29,7 @@ function StatBox({ label, children, extraStyle, labelColor }: {
       ta="center"
       style={{ ...elevatedStyle, ...extraStyle }}
     >
-      <Text size="xs" tt="uppercase" fw={600} c={labelColor ?? 'parchment.5'} mb={2} style={{ letterSpacing: '0.5px' }}>
+      <Text size="xs" tt="uppercase" fw={600} c={labelColor ?? 'ash.5'} mb={2} style={{ letterSpacing: '0.5px' }}>
         {label}
       </Text>
       {children}
@@ -44,7 +44,7 @@ export function CombatSidebar({ character, calculatedInitiative, calculatedProfB
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: 'var(--mantine-spacing-xs)' }}>
         <StatBox
           label="AC"
-          labelColor="parchment.3"
+          labelColor="ash.3"
         >
           <NumberInput
             aria-label="Armor class"
@@ -54,7 +54,7 @@ export function CombatSidebar({ character, calculatedInitiative, calculatedProfB
             size="xs"
             styles={centeredLargeInputStyles}
           />
-          <Text size="xs" c="parchment.6">auto: {calculatedAc}</Text>
+          <Text size="xs" c="ash.6">auto: {calculatedAc}</Text>
         </StatBox>
         <StatBox label="Speed">
           <NumberInput
@@ -77,7 +77,7 @@ export function CombatSidebar({ character, calculatedInitiative, calculatedProfB
             prefix="+"
             styles={centeredLargeInputStyles}
           />
-          <Text size="xs" c="parchment.6">auto: {formatModifier(calculatedInitiative)}</Text>
+          <Text size="xs" c="ash.6">auto: {formatModifier(calculatedInitiative)}</Text>
         </StatBox>
         <StatBox label="Prof.">
           <NumberInput
@@ -88,7 +88,7 @@ export function CombatSidebar({ character, calculatedInitiative, calculatedProfB
             prefix="+"
             styles={centeredLargeInputStyles}
           />
-          <Text size="xs" c="parchment.6">auto: {formatModifier(calculatedProfBonus)}</Text>
+          <Text size="xs" c="ash.6">auto: {formatModifier(calculatedProfBonus)}</Text>
         </StatBox>
         <StatBox label="Level" labelColor="gold.4">
           <Button variant="subtle" onClick={onEditClasses} aria-label="Edit total level through class rows">{character.level}</Button>

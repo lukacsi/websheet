@@ -369,7 +369,7 @@ export function Outline({ entries, onChange, onOpenEntry, focusRequest, onFocusH
     }}>
       {rootIds.length === 0 && (
         <Group gap="xs" py="md" justify="center">
-          <Text c="parchment.6" size="sm" fs="italic">
+          <Text c="ash.6" size="sm" fs="italic">
             Empty outline. Press <Text component="span" c="gold" fw={600}>/</Text> or click + to start.
           </Text>
         </Group>
@@ -388,7 +388,7 @@ export function Outline({ entries, onChange, onOpenEntry, focusRequest, onFocusH
         }} aria-label="Add entry">
           <IconPlus size={14} />
         </ActionIcon>
-        <Text size="xs" c="parchment.5">
+        <Text size="xs" c="ash.5">
           Enter: sibling · Tab: indent · Shift+Enter: child. Open an entry to write.
         </Text>
       </Group>
@@ -606,7 +606,7 @@ function OutlineRow(props: RowProps) {
           <ActionIcon variant="subtle" size="md" aria-label={`Open ${entry.name || 'Untitled'}`} onClick={onOpenEntry}><IconChevronRight size={16} /></ActionIcon>
 
           {!props.compact && (entry.tags ?? []).slice(0, 2).map((t) => (
-            <Badge key={t} size="xs" variant="light" color="parchment">{t}</Badge>
+            <Badge key={t} size="xs" variant="light" color="ash">{t}</Badge>
           ))}
           {!props.compact && (entry.links ?? []).filter((l) => l.kind !== CONTAINS).length > 0 && (
             <Badge size="xs" variant="light" color="gold">↔{(entry.links ?? []).filter((l) => l.kind !== CONTAINS).length}</Badge>
@@ -614,14 +614,14 @@ function OutlineRow(props: RowProps) {
 
           {!props.compact && <div className={styles.actions}>
             <Tooltip label="Menu (type, delete, etc.)" openDelay={300}>
-              <ActionIcon variant="subtle" size="md" aria-label={`Type and actions for ${entry.name || 'Untitled'}`} c="parchment.3" onClick={(e) => onContextMenu(e.clientX, e.clientY)}>
+              <ActionIcon variant="subtle" size="md" aria-label={`Type and actions for ${entry.name || 'Untitled'}`} c="ash.3" onClick={(e) => onContextMenu(e.clientX, e.clientY)}>
                 <IconDots size={12} />
               </ActionIcon>
             </Tooltip>
             <Menu position="bottom-end" withinPortal width={220}>
               <Menu.Target>
                 <Tooltip label="Link existing entry" openDelay={300}>
-                  <ActionIcon variant="subtle" size="md" aria-label={`Move or nest ${entry.name || 'Untitled'}`} c="parchment.3">
+                  <ActionIcon variant="subtle" size="md" aria-label={`Move or nest ${entry.name || 'Untitled'}`} c="ash.3">
                     <IconLink size={12} />
                   </ActionIcon>
                 </Tooltip>

@@ -7,7 +7,7 @@ export function StepBasics() {
 
   return (
     <Stack gap="md">
-      <Text size="sm" c="parchment.6" fs="italic">
+      <Text size="sm" c="ash.6" fs="italic">
         Every legend starts with a name.
       </Text>
 
@@ -17,7 +17,7 @@ export function StepBasics() {
         size="lg"
         required
         error={errors.name?.message}
-        styles={{ input: { fontFamily: 'Cinzel, serif', color: 'var(--mantine-color-gold-4)' } }}
+        styles={{ input: { color: 'var(--mantine-color-gold-4)' } }}
         {...register('name')}
       />
 

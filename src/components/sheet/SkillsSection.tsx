@@ -65,9 +65,9 @@ export function SkillsSection({
           const rowStyle = exp
             ? { borderLeft: '2px solid var(--mantine-color-gold-5)' }
             : prof
-              ? { borderLeft: '2px solid var(--mantine-color-inkBrown-7)' }
+              ? { borderLeft: '2px solid var(--mantine-color-slate-7)' }
               : {};
-          const modColor = mod > 0 ? undefined : mod < 0 ? 'bloodRed.4' : 'parchment.6';
+          const modColor = mod > 0 ? undefined : mod < 0 ? 'bloodRed.4' : 'ash.6';
           return (
             <Table.Tr key={skill} style={rowStyle}>
               <Table.Td w={22} p={2}>
@@ -86,7 +86,7 @@ export function SkillsSection({
                   disabled={!prof}
                   onChange={() => toggleExpertise(skill)}
                   title="Expertise"
-                  styles={exp ? { input: { backgroundColor: 'var(--mantine-color-inkBrown-6)' } } : undefined}
+                  styles={exp ? { input: { backgroundColor: 'var(--mantine-color-slate-6)' } } : undefined}
                 />
               </Table.Td>
               <Table.Td w={32} p={2}>
@@ -96,7 +96,7 @@ export function SkillsSection({
                 <WikiLink tagType="skill" name={skill} displayText={titleCase(skill)} size="xs" />
               </Table.Td>
               <Table.Td w={30} p={2}>
-                <Text size="xs" c="parchment.5" fw={500}>{ABILITY_ABBR[abilityKey]}</Text>
+                <Text size="xs" c="ash.5" fw={500}>{ABILITY_ABBR[abilityKey]}</Text>
               </Table.Td>
             </Table.Tr>
           );

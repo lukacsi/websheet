@@ -111,7 +111,7 @@ export function CharacterSheet() {
               {character.portraitUrl ? (
                 <Image src={character.portraitUrl} alt="Portrait" w={44} h={44} fit="cover" fallbackSrc="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
               ) : (
-                <IconUser size={22} style={{ color: 'var(--mantine-color-parchment-7)' }} />
+                <IconUser size={22} style={{ color: 'var(--mantine-color-ash-7)' }} />
               )}
             </button>
           </Tooltip>
@@ -153,23 +153,23 @@ export function CharacterSheet() {
                 <>
                   <WikiLink tagType="race" name={character.raceName} />
                   {character.subraceName && (
-                    <Text size="sm" c="parchment.6">({character.subraceName})</Text>
+                    <Text size="sm" c="ash.6">({character.subraceName})</Text>
                   )}
                 </>
               )}
               {character.raceName && character.classes[0]?.className && (
-                <Text c="parchment.6">&middot;</Text>
+                <Text c="ash.6">&middot;</Text>
               )}
               <Button size="compact-sm" variant="subtle" className={styles.classSummary} onClick={() => setEditClasses(true)} aria-label="Edit classes and levels">
                 {character.classes.map((row) => `${row.className} ${row.level}${row.subclassName ? ` (${row.subclassName})` : ''}`).join(' / ') || 'Add classes'}
               </Button>
               {character.backgroundName && (
                 <>
-                  <Text c="parchment.6">&middot;</Text>
+                  <Text c="ash.6">&middot;</Text>
                   <WikiLink tagType="background" name={character.backgroundName} />
                 </>
               )}
-              <ActionIcon aria-label="Edit identity" variant="subtle" size="sm" c="parchment.6" onClick={() => setEditIdentity(true)}>
+              <ActionIcon aria-label="Edit identity" variant="subtle" size="sm" c="ash.6" onClick={() => setEditIdentity(true)}>
                 <IconPencil size={14} />
               </ActionIcon>
             </Group>
@@ -184,10 +184,10 @@ export function CharacterSheet() {
             onChange={(e) => update({ inspiration: e.currentTarget.checked })}
             size="xs"
           />
-          <Button size="sm" variant="light" color="parchment" onClick={() => { if (window.confirm('Take a short rest? Recover Pact slots and short-rest resources only; shared spell slots stay spent.')) sheet.shortRest(); }} leftSection={<IconMoon size={14} />}>
+          <Button size="sm" variant="light" color="ash" onClick={() => { if (window.confirm('Take a short rest? Recover Pact slots and short-rest resources only; shared spell slots stay spent.')) sheet.shortRest(); }} leftSection={<IconMoon size={14} />}>
             Short Rest
           </Button>
-          <Button size="sm" variant="light" color="parchment" onClick={() => { if (window.confirm('Take a long rest? This resets HP, slots, resources, conditions and death saves.')) sheet.longRest(); }} leftSection={<IconCampfire size={14} />}>
+          <Button size="sm" variant="light" color="ash" onClick={() => { if (window.confirm('Take a long rest? This resets HP, slots, resources, conditions and death saves.')) sheet.longRest(); }} leftSection={<IconCampfire size={14} />}>
             Long Rest
           </Button>
           <QuickSearch edition={character.edition} />
@@ -195,7 +195,7 @@ export function CharacterSheet() {
             <ActionIcon
               variant="subtle"
               size="md"
-              c="parchment.6"
+              c="ash.6"
               onClick={() => {
                 const json = exportCharacter(character);
                 const safeName = character.name.replace(/[^a-zA-Z0-9-_]/g, '_') || 'character';
@@ -464,7 +464,7 @@ export function CharacterSheet() {
         }}
       >
         <Stack gap="md">
-          <Text size="sm" c="parchment.5">
+          <Text size="sm" c="ash.5">
             Set a passphrase to protect this character (optional).
           </Text>
           <PasswordInput

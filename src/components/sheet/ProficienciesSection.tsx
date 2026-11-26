@@ -45,7 +45,7 @@ function TagList({ label, items, linkType, onChange }: TagListProps) {
 
   return (
     <Stack gap={4}>
-      <Text size="xs" fw={600} c="parchment.4" tt="uppercase" style={{ letterSpacing: '0.5px' }}>{label}</Text>
+      <Text size="xs" fw={600} c="ash.4" tt="uppercase" style={{ letterSpacing: '0.5px' }}>{label}</Text>
       <Group gap={4} wrap="wrap">
         {items.map((item, index) => (
           <Group key={`${index}:${item}`} gap="xs" wrap="wrap" style={{ maxWidth: '100%', minWidth: 0 }}>
@@ -54,7 +54,7 @@ function TagList({ label, items, linkType, onChange }: TagListProps) {
             ) : linkType ? (
               <WikiLink tagType={linkType} name={item} />
             ) : (
-              <Badge variant="light" color="inkBrown" size="md">{item}</Badge>
+              <Badge variant="light" color="slate" size="md">{item}</Badge>
             )}
             <RemoveButton title={`Remove ${label}: ${item}`} onClick={() => removeItem(item)} />
           </Group>

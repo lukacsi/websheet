@@ -98,7 +98,7 @@ export function CreateCharacter() {
         onStepClick={setActive}
         allowNextStepsSelect={false}
         size="sm"
-        color="inkBrown"
+        color="slate"
         mb="xl"
       >
         {STEP_LABELS.map((label, i) => (
@@ -133,7 +133,7 @@ export function CreateCharacter() {
           position: 'sticky',
           bottom: 0,
           ...surfaceStyle,
-          borderTop: '1px solid rgba(191, 157, 100, 0.15)',
+          borderTop: '1px solid var(--journal-rule)',
           zIndex: 10,
         }}
       >
@@ -146,7 +146,7 @@ export function CreateCharacter() {
         </Button>
 
         {active < 5 ? (
-          <Button onClick={handleNext} color="inkBrown">
+          <Button onClick={handleNext} color="slate">
             Next
           </Button>
         ) : (
@@ -167,7 +167,7 @@ export function CreateCharacter() {
         }}
       >
         <Stack gap="md">
-          <Text size="sm" c="parchment.5">
+          <Text size="sm" c="ash.5">
             Set a passphrase to protect this character (optional).
           </Text>
           <PasswordInput

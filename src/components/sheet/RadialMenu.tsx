@@ -63,7 +63,7 @@ export function RadialMenu({ x, y, entry, onClose, onTypeChange, onDelete, onAdd
 
   const actions = [
     { id: 'child', icon: IconPlus, label: 'Add child', color: 'var(--mantine-color-gold-5)', onClick: onAddChild },
-    { id: 'detail', icon: IconDots, label: 'Open detail', color: 'var(--mantine-color-parchment-5)', onClick: onOpenDetail },
+    { id: 'detail', icon: IconDots, label: 'Open detail', color: 'var(--mantine-color-ash-5)', onClick: onOpenDetail },
     { id: 'delete', icon: IconTrash, label: 'Delete', color: 'var(--mantine-color-bloodRed-5)', onClick: onDelete },
   ];
   const actionDegrees = [190, 270, 350];
