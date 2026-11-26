@@ -1,5 +1,7 @@
 # Handoff — WebSheet overhaul + AI catch-up (2026-11-26)
 
+**Resume here:** step 1b(a) below — "continue until empty" for info-dense logs, then re-run `--big` (baseline: 36/49 cards, 73% recall, 84% precision, 16-card cap binding). Last commit before this note: `73a80f2`.
+
 Branch `feat/session-workspace-preview` in this worktree. Nothing is pushed or deployed.
 Commit authorship: the user only — never add AI co-author/attribution lines (see AGENTS.md).
 
