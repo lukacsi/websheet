@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "import": "tsx scripts/import-5etools.ts",
-    "import:update": "tsx scripts/import-5etools.ts --update"
+    "import:update": "tsx scripts/import-5etools.ts --update",
+    "verify": "tsx scripts/verify-notes-migration.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -131,6 +131,6 @@ export async function buildCharacter({ form, race, cls, background, subclass }: 
 
     level,
     inspiration: false,
-    notes: '',
+    notes: { entries: [], general: '' },
   };
 }

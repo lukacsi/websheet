@@ -8,7 +8,7 @@ import { IconSearch, IconLock, IconUpload } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import pb, { createRecord } from '@/api/pocketbase';
 import { verifyPassphrase } from '@/utils/passphrase';
-import { importCharacter } from '@/utils/character-import';
+import { importCharacter, serializeCharacter } from '@/utils/character-import';
 import { cardStyle, elevatedStyle } from '@/theme/styles';
 import type { Character } from '@/types';
 
@@ -42,7 +42,7 @@ export function LoadCharacter() {
     try {
       const text = await file.text();
       const char = importCharacter(text);
-      const created = await createRecord<Character>('characters', char as unknown as Record<string, unknown>);
+      const created = await createRecord<Character>('characters', serializeCharacter(char));
       notifications.show({
         title: 'Character imported',
         message: `${char.name} has been created.`,
@@ -115,8 +115,10 @@ export function LoadCharacter() {
     }
   }
 
-  const classLabel = (char: CharacterSummary) =>
-    char.classes?.map((c) => `${c.className} ${c.level}`).join(' / ') || `Level ${char.level}`;
+  const classLabel = (char: CharacterSummary) => {
+    const parts = char.classes?.map((c) => `${c.className} ${c.level}`).join(' / ');
+    return parts ? `Lv ${char.level} — ${parts}` : `Lv ${char.level}`;
+  };
 
   return (
     <Container size="md" py="xl">

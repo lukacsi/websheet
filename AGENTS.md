@@ -1,16 +1,31 @@
-# WebSheet — D&D 5e Character Sheet
+# websheet — D&D 5e Character Sheet
 
 Full-lifecycle D&D 5e character sheet web app. Character creation, level-up, gameplay tracking, 5e.tools data, homebrew support.
 
-## Tech Stack
+## Workspace
 
-- **Frontend:** React 18 + Vite + TypeScript
-- **UI:** Mantine v8 (dark parchment theme)
-- **Forms:** React Hook Form + Zod
-- **Backend:** PocketBase (Docker, SQLite)
-- **Data:** 5e.tools JSON (seeded into PocketBase)
+- **Source**: `~/AI/Projects/websheet/`
+- **Deployed to**: K8s workload cluster via ArgoCD
+- **ArgoCD app**: `websheet`
+- **Namespace**: `websheet`
+- **Cluster**: workload (`homelab-admin@homelab` context)
+- **Manifest**: `~/AI/Projects/homelab/k8s/workload-apps/websheet.yaml`
+- **Public URL**: `websheet.lukacsi.org` (via Cloudflare Tunnel + Traefik, BasicAuth gated)
 
-## Commands
+## Runtime State
+
+```bash
+# Check pod status
+kubectl -n websheet get pods
+
+# Check logs
+kubectl -n websheet logs deploy/websheet
+
+# Port-forward to local
+kubectl -n websheet port-forward svc/websheet 8080:80
+```
+
+## Development
 
 ```bash
 pnpm dev              # Start frontend dev server
@@ -26,7 +41,17 @@ pnpm run import -- --update        # Pull latest 5e.tools data and re-import
 pnpm run import -- --only spells   # Import specific collection(s)
 ```
 
-## Project Structure
+## Architecture
+
+### Tech Stack
+
+- **Frontend:** React 18 + Vite + TypeScript
+- **UI:** Mantine v8 (dark parchment theme)
+- **Forms:** React Hook Form + Zod
+- **Backend:** PocketBase (Docker, SQLite)
+- **Data:** 5e.tools JSON (seeded into PocketBase)
+
+### Project Structure
 
 ```
 src/
@@ -39,7 +64,7 @@ src/
 └── utils/         # Pure utility functions
 ```
 
-## PocketBase
+### PocketBase
 
 - Runs in Docker via `docker-compose.yml`
 - Admin UI: http://127.0.0.1:8090/_/

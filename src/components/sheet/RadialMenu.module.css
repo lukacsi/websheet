@@ -1,0 +1,86 @@
+.radial {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: auto;
+  animation: radialIn 0.12s ease-out;
+}
+
+@keyframes radialIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--mantine-color-dark-7);
+  border: 1px solid var(--mantine-color-dark-4);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.centerLabel {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--mantine-color-parchment-7);
+  max-width: 28px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 50%;
+  background-color: var(--mantine-color-dark-7);
+  border: 2px solid;
+  cursor: pointer;
+  transition: transform 0.1s ease-out, background-color 0.1s;
+  padding: 0;
+  z-index: 2;
+}
+
+.item:hover {
+  transform: translate(-50%, -50%) scale(1.18);
+  background-color: var(--mantine-color-dark-6);
+}
+
+.item:active {
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.itemActive {
+  background-color: var(--mantine-color-dark-5);
+  box-shadow: 0 0 0 2px currentColor inset;
+}
+
+.itemAction {
+  border-style: dashed;
+}
+
+.itemLabel {
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--mantine-color-parchment-8);
+  text-align: center;
+  max-width: 36px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}

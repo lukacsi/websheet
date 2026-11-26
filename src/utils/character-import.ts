@@ -1,10 +1,28 @@
-import type { Character } from '@/types';
+import type { Character, CharacterNotes } from '@/types';
+import { normalizeNotes } from './notes-migration';
 
 /** PocketBase metadata fields to strip on export */
 const PB_FIELDS = ['id', 'collectionId', 'collectionName', 'created', 'updated', 'createdAt', 'updatedAt'];
 
 /** Sensitive fields to strip on export */
 const SENSITIVE_FIELDS = ['passphraseHash'];
+
+/** Character → PocketBase payload (stringifies notes for the text column). Use at every createRecord/updateRecord site. */
+export function serializeCharacter(char: Character): Record<string, unknown> {
+  return {
+    ...char,
+    notes: JSON.stringify(char.notes),
+  } as unknown as Record<string, unknown>;
+}
+
+/** PocketBase record → Character (normalizes notes from string/legacy shapes via normalizeNotes). */
+export function deserializeCharacter(raw: Record<string, unknown>): Character {
+  const { notes: rawNotes, ...rest } = raw as Partial<Character> & { notes?: unknown };
+  const notes: CharacterNotes = normalizeNotes(
+    rawNotes as string | CharacterNotes | undefined | null,
+  );
+  return { ...(rest as Character), notes };
+}
 
 /** Export a character as a clean JSON string (strips PB metadata and sensitive fields) */
 export function exportCharacter(char: Character): string {

@@ -12,6 +12,7 @@ import { useBackgrounds } from '@/hooks/useBackgrounds';
 import { useItems } from '@/hooks/useItems';
 import { getSubclass } from '@/api/classes';
 import { addRecentCharacter } from '@/utils/recent-characters';
+import { serializeCharacter, deserializeCharacter } from '@/utils/character-import';
 
 const DEFAULT_CHARACTER: Character = {
   name: '',
@@ -69,7 +70,7 @@ const DEFAULT_CHARACTER: Character = {
   level: 1,
   xp: 0,
   inspiration: false,
-  notes: '',
+  notes: { entries: [], general: '' },
 };
 
 export function useCharacterSheet(id: string | undefined) {
@@ -125,7 +126,7 @@ export function useCharacterSheet(id: string | undefined) {
           const clean = Object.fromEntries(
             Object.entries(c).filter(([, v]) => v != null),
           );
-          const merged = { ...DEFAULT_CHARACTER, ...clean };
+          const merged = deserializeCharacter({ ...DEFAULT_CHARACTER, ...clean } as unknown as Record<string, unknown>);
           setCharacter(merged);
           setSavedId(c.id);
           savedIdRef.current = c.id;
@@ -157,12 +158,13 @@ export function useCharacterSheet(id: string | undefined) {
 
   // Debounced auto-save
   const save = useCallback(async (char: Character) => {
+    const payload = serializeCharacter(char);
     try {
       let charId = savedId;
       if (savedId) {
-        await updateRecord('characters', savedId, char as unknown as Record<string, unknown>);
+        await updateRecord('characters', savedId, payload);
       } else {
-        const created = await createRecord<Character>('characters', char as unknown as Record<string, unknown>);
+        const created = await createRecord<Character>('characters', payload);
         charId = created.id;
         setSavedId(created.id);
         savedIdRef.current = created.id;

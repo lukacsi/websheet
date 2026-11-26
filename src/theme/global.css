@@ -62,3 +62,18 @@ a {
   scrollbar-width: thin;
   scrollbar-color: var(--mantine-color-inkBrown-8) var(--mantine-color-dark-9);
 }
+
+/* Keyboard hint chips used in outline hint text */
+kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-family: var(--mantine-font-family-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mantine-color-gold-3);
+  background-color: var(--mantine-color-dark-6);
+  border: 1px solid var(--mantine-color-inkBrown-8);
+  border-radius: 3px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}

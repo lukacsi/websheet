@@ -52,6 +52,32 @@ const bloodRed: MantineColorsTuple = [
   '#570d0d',
 ];
 
+const moss: MantineColorsTuple = [
+  '#f4f5ed',
+  '#e8ebd8',
+  '#cdd4b2',
+  '#abb884',
+  '#8e9e63',
+  '#7a8a52',
+  '#6b7a45',
+  '#576238',
+  '#485030',
+  '#383e26',
+];
+
+const amber: MantineColorsTuple = [
+  '#fef5e7',
+  '#fce8c8',
+  '#f7d08a',
+  '#f2b94e',
+  '#e8a12a',
+  '#d48a17',
+  '#b8750f',
+  '#965e0c',
+  '#7a4c0a',
+  '#633e08',
+];
+
 export const theme = createTheme({
   primaryColor: 'inkBrown',
   primaryShade: { light: 6, dark: 6 },
@@ -61,6 +87,8 @@ export const theme = createTheme({
     inkBrown,
     gold,
     bloodRed,
+    moss,
+    amber,
   },
   fontFamily: '"Crimson Text", Georgia, "Times New Roman", serif',
   headings: {
