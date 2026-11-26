@@ -90,7 +90,7 @@ export function CombatSidebar({ character, calculatedInitiative, calculatedProfB
           />
           <Text size="xs" c="ash.6">auto: {formatModifier(calculatedProfBonus)}</Text>
         </StatBox>
-        <StatBox label="Level" labelColor="gold.4">
+        <StatBox label="Level">
           <Button variant="subtle" onClick={onEditClasses} aria-label="Edit total level through class rows">{character.level}</Button>
         </StatBox>
         {(['fly', 'swim', 'climb', 'burrow'] as const).map((type) => {

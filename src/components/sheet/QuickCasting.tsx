@@ -25,8 +25,8 @@ export function QuickCasting({ character, onChange, onEditClasses }: {
   return <Stack gap="sm">
     <Text fw={600}>Per-class DC / attack</Text>
     {catalog.loading && <Text role="status" size="sm">Loading class catalogue…</Text>}
-    {catalog.error && <Text size="sm" c="gold">Catalogue unavailable · manual / unknown profiles remain explicit.</Text>}
-    {result.status === 'invalid' ? <Text role="alert" c="gold">Class calculations paused: {result.error.message}. Stored slot controls remain available.</Text>
+    {catalog.error && <Text size="sm" c="amber.4">Catalogue unavailable · manual / unknown profiles remain explicit.</Text>}
+    {result.status === 'invalid' ? <Text role="alert" c="amber.4">Class calculations paused: {result.error.message}. Stored slot controls remain available.</Text>
       : result.analysis.classProfiles.map((profile) => <Text key={profile.rowId} size="sm">
         {profile.className} {profile.classLevel} · {profile.castingActive
           ? `DC ${profile.spellSaveDc ?? '—'} · Attack ${profile.spellAttackBonus === undefined ? '—' : formatModifier(profile.spellAttackBonus)} · ${profile.dcSource}`

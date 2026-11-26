@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import {
   Container, Text, TextInput, Group, Stack, Paper,
   LoadingOverlay, Button, Checkbox, Select, NumberInput, Tabs, ActionIcon,
-  Modal, PasswordInput, Image, Tooltip, Title, SegmentedControl, Drawer,
+  Modal, PasswordInput, Image, Tooltip, Title, SegmentedControl, Drawer, SimpleGrid,
 } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { IconMoon, IconCampfire, IconPencil, IconCheck, IconDownload, IconUser, IconNotebook, IconSwords, IconWand, IconBackpack, IconListDetails, IconPlus } from '@tabler/icons-react';
@@ -387,7 +387,7 @@ export function CharacterSheet() {
             <Stack gap="md">
               <div>
                 <SectionTitle>Character Details</SectionTitle>
-                <Group grow gap="md">
+                <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
                   <Select
                     label="Edition"
                     data={[
@@ -417,7 +417,7 @@ export function CharacterSheet() {
                     onChange={(e) => update({ playerName: e.currentTarget.value })}
                     size="xs"
                   />
-                </Group>
+                </SimpleGrid>
               </div>
               <div>
                 <SectionTitle>Personality</SectionTitle>

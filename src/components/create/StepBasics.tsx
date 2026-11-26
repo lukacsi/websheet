@@ -17,7 +17,6 @@ export function StepBasics() {
         size="lg"
         required
         error={errors.name?.message}
-        styles={{ input: { color: 'var(--mantine-color-gold-4)' } }}
         {...register('name')}
       />
 

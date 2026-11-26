@@ -63,9 +63,9 @@ export function SkillsSection({
           const exp = expertise.includes(skill);
           const mod = skillModifier(abilities[abilityKey], prof, exp, level);
           const rowStyle = exp
-            ? { borderLeft: '2px solid var(--mantine-color-gold-5)' }
+            ? { borderLeft: '2px solid var(--mantine-color-ash-3)' }
             : prof
-              ? { borderLeft: '2px solid var(--mantine-color-slate-7)' }
+              ? { borderLeft: '2px solid var(--mantine-color-dark-3)' }
               : {};
           const modColor = mod > 0 ? undefined : mod < 0 ? 'bloodRed.4' : 'ash.6';
           return (

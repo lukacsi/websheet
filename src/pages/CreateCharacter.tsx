@@ -146,7 +146,7 @@ export function CreateCharacter() {
         </Button>
 
         {active < 5 ? (
-          <Button onClick={handleNext} color="slate">
+          <Button onClick={handleNext} color="gold">
             Next
           </Button>
         ) : (

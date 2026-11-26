@@ -100,4 +100,6 @@ kbd {
 }
 
 /* Numbers that line up: stats, HP, modifiers, slot counts. */
+.ws-ref { color: var(--mantine-color-ash-1); text-decoration: underline dotted; text-decoration-color: var(--mantine-color-ash-6); text-underline-offset: .2em; }
+.ws-ref:hover { color: var(--mantine-color-gold-3); text-decoration-color: currentColor; }
 .ws-num { font-family: var(--mantine-font-family-monospace); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }

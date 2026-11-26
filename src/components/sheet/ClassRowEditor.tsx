@@ -37,7 +37,7 @@ export function ClassRowEditor({ row, index, classes, subclasses, defaultEdition
         data={[{ value: 'classic', label: '2014' }, { value: 'one', label: '2024' }]} clearable
         onChange={(value) => onChange({ ...row, edition: value === 'one' || value === 'classic' ? value : undefined })} />}
     </Group>
-    {metadata.warnings.map((warning) => <Text key={warning} role="alert" size="sm" c="gold">{warning}</Text>)}
+    {metadata.warnings.map((warning) => <Text key={warning} role="alert" size="sm" c="amber.4">{warning}</Text>)}
     <Accordion variant="separated"><Accordion.Item value="manual"><Accordion.Control>Manual / homebrew identity and casting overrides</Accordion.Control>
       <Accordion.Panel><Stack gap="xs">
         <TextInput label={`Manual class name ${index + 1}`} value={row.className} onChange={(e) => onChange({ ...row, className: e.currentTarget.value, classId: '' })} />

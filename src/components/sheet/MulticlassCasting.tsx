@@ -12,7 +12,7 @@ export function MulticlassCasting({ character, onChange, onEditClasses }: { char
   const [preview, setPreview] = useState(false);
   const [replaceManual, setReplaceManual] = useState(false);
   if (result.status === 'invalid') return <Stack gap="sm">
-    <Text role="alert" c="gold">Class calculations paused: {result.error.message}. Manual slots, spells and notes remain editable.</Text>
+    <Text role="alert" c="amber.4">Class calculations paused: {result.error.message}. Manual slots, spells and notes remain editable.</Text>
     <Button variant="light" onClick={onEditClasses}>Repair class levels</Button>
     <Button variant="light" disabled>Review slot suggestions…</Button>
   </Stack>;
@@ -36,10 +36,10 @@ export function MulticlassCasting({ character, onChange, onEditClasses }: { char
         <Checkbox label="Replace explicit shared manual maxima with calculation" checked={replaceManual} onChange={(event) => setReplaceManual(event.currentTarget.checked)} />
         <Text>Shared: {JSON.stringify(slots.max)} → {JSON.stringify(suggestion.patch.spellSlots?.max ?? slots.max)}</Text>
         <Text>Pact: {suggestion.patch.spellSlots?.pactPools?.map((pool) => `${pool.max} × level ${pool.level}, spent ${pool.used}`).join('; ') || 'none'}</Text>
-        {[...suggestion.warnings, ...suggestion.skipped].map((warning) => <Text size="xs" c="gold" key={warning}>{warning}</Text>)}
+        {[...suggestion.warnings, ...suggestion.skipped].map((warning) => <Text size="xs" c="amber.4" key={warning}>{warning}</Text>)}
         <Button onClick={() => { onChange(suggestion.patch); setPreview(false); }}>Apply calculated slots</Button>
       </Stack>
     </Modal>
-    <details><summary>Rules advisories (never hard bans)</summary>{analysis.warnings.map((warning) => <Text key={warning} size="xs" c="gold">{warning}</Text>)}<Text size="xs">Class learning limits are independent from combined upcasting slots. Higher-level feature, Arcanum, item and homebrew spells remain usable.</Text></details>
+    <details><summary>Rules advisories (never hard bans)</summary>{analysis.warnings.map((warning) => <Text key={warning} size="xs" c="amber.4">{warning}</Text>)}<Text size="xs">Class learning limits are independent from combined upcasting slots. Higher-level feature, Arcanum, item and homebrew spells remain usable.</Text></details>
   </Stack>;
 }

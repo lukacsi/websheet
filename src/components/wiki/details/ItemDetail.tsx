@@ -28,7 +28,7 @@ export function ItemDetail({ data }: Props) {
     <Stack gap="sm">
       <Group gap="xs" wrap="wrap">
         {item.rarity && item.rarity !== 'none' && (
-          <Badge size="xs" variant="light" color="gold">{item.rarity}</Badge>
+          <Badge size="xs" variant="default">{item.rarity}</Badge>
         )}
         {item.type && <Badge size="xs" variant="outline">{item.type}</Badge>}
         <Badge size="xs" variant="outline">{item.source}</Badge>

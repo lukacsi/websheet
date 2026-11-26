@@ -29,7 +29,7 @@ export function ClassOverrides({ row, onChange, profile }: { row: CharacterClass
       <NumberInput label="Class save DC override" value={overrides.spellSaveDc ?? ''} allowDecimal={false} onChange={(value) => number('spellSaveDc', value)} />
       <NumberInput label="Class attack override" value={overrides.spellAttackBonus ?? ''} allowDecimal={false} onChange={(value) => number('spellAttackBonus', value)} />
     </Group>
-    {!profile && <Text size="xs" c="gold">Repair this class level before editing own-level tables. Other manual overrides remain available.</Text>}
+    {!profile && <Text size="xs" c="amber.4">Repair this class level before editing own-level tables. Other manual overrides remain available.</Text>}
     {profile && <details><summary>Own-level preparation, cantrip and slot table overrides</summary><Stack gap="xs" mt="xs">
       <Text size="xs">Explicit values at class level {row.level}; choose a progression first for an unknown class. These are learning suggestions, not shared resource maxima.</Text>
       <Group grow>

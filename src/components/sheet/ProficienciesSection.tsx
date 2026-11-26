@@ -12,7 +12,7 @@ export function PendingProficiency({ item, onResolve, choices }: { item: string;
   const label = pendingProficiencyLabel(item);
   return <Stack gap="xs" style={{ minWidth: 0 }}>
     <Text size="sm" style={{ overflowWrap: 'anywhere' }}>{label}</Text>
-    <Group gap="xs"><Badge color="gold" variant="light">Pending choice</Badge><Button size="compact-sm" variant="light" onClick={() => setEditing(!editing)} aria-expanded={editing}>Resolve / replace</Button></Group>
+    <Group gap="xs"><Badge color="amber" variant="light">Pending choice</Badge><Button size="compact-sm" variant="light" onClick={() => setEditing(!editing)} aria-expanded={editing}>Resolve / replace</Button></Group>
     {editing && <Stack gap="xs">
       {choices ? <Select label="Replace pending choice" data={choices} value={value || null} onChange={(next) => setValue(next ?? '')} searchable />
         : <TextInput label="Replace pending choice" description="Enter only your chosen proficiency; alternatives are not granted." value={value} onChange={(event) => setValue(event.currentTarget.value)} />}

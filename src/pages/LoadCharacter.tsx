@@ -194,7 +194,7 @@ export function LoadCharacter() {
                 <Text fw={700} size="lg">{char.name}</Text>
                 <Group gap="xs" mt={4}>
                   <Badge size="sm" variant="light" color="slate">{classLabel(char)}</Badge>
-                  {char.raceName && <Badge size="sm" variant="light" color="gold">{char.raceName}</Badge>}
+                  {char.raceName && <Badge size="sm" variant="default">{char.raceName}</Badge>}
                   {char.backgroundName && <Badge size="sm" variant="light" color="ash">{char.backgroundName}</Badge>}
                 </Group>
               </div>

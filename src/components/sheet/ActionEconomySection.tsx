@@ -81,19 +81,19 @@ export function ActionEconomySection({
       <Group gap="xs">
         <ActionToggle
           label="Action"
-          icon={<IconSword size={18} color="var(--mantine-color-gold-5)" />}
+          icon={<IconSword size={18} color="var(--mantine-color-ash-3)" />}
           used={actionUsed}
           onToggle={() => onChange('actionUsed', !actionUsed)}
         />
         <ActionToggle
           label="Bonus"
-          icon={<IconBolt size={18} color="var(--mantine-color-gold-5)" />}
+          icon={<IconBolt size={18} color="var(--mantine-color-ash-3)" />}
           used={bonusActionUsed}
           onToggle={() => onChange('bonusActionUsed', !bonusActionUsed)}
         />
         <ActionToggle
           label="Reaction"
-          icon={<IconShield size={18} color="var(--mantine-color-gold-5)" />}
+          icon={<IconShield size={18} color="var(--mantine-color-ash-3)" />}
           used={reactionUsed}
           onToggle={() => onChange('reactionUsed', !reactionUsed)}
         />

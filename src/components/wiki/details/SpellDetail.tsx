@@ -62,8 +62,8 @@ export function SpellDetail({ data }: Props) {
       <Text size="sm" c="ash.6" fs="italic">{levelLabel}</Text>
 
       <Group gap="xs" wrap="wrap">
-        {spell.isRitual && <Badge size="xs" color="gold" variant="light">Ritual</Badge>}
-        {spell.duration?.[0]?.concentration && <Badge size="xs" color="gold" variant="light">Concentration</Badge>}
+        {spell.isRitual && <Badge size="xs" variant="default">Ritual</Badge>}
+        {spell.duration?.[0]?.concentration && <Badge size="xs" variant="default">Concentration</Badge>}
         <Badge size="xs" variant="outline">{spell.source}</Badge>
       </Group>
 

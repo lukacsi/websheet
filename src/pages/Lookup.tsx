@@ -153,7 +153,7 @@ export function Lookup() {
                 {r.extra && <Text size="xs" c="ash.6" truncate>{r.extra}</Text>}
               </div>
               <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-                <Badge size="xs" variant="light" color="gold">{r.category}</Badge>
+                <Badge size="xs" variant="default">{r.category}</Badge>
                 {r.source && <Badge size="xs" variant="light" color="ash">{r.source}</Badge>}
               </Group>
             </Group>

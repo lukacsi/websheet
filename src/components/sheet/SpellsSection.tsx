@@ -157,9 +157,9 @@ export function SpellsSection({ spells, classes, character, onChange }: Props) {
                       </Table.Td>
                       <Table.Td w={50}>
                         <Group gap={4} wrap="nowrap">
-                          {spellData?.isRitual && <Badge size="xs" variant="outline" color="gold">R</Badge>}
+                          {spellData?.isRitual && <Badge size="xs" variant="default" title="Ritual">R</Badge>}
                           {spellData?.duration?.[0]?.concentration && (
-                            <Badge size="xs" variant="outline" color="gold">C</Badge>
+                            <Badge size="xs" variant="default" title="Concentration">C</Badge>
                           )}
                         </Group>
                       </Table.Td>

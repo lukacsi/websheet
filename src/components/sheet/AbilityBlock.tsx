@@ -7,15 +7,6 @@ import { elevatedStyle } from '@/theme/styles';
 
 const ABILITIES: AbilityKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
-const ABILITY_COLORS: Record<AbilityKey, string> = {
-  str: 'var(--mantine-color-bloodRed-6)',
-  dex: 'var(--mantine-color-gold-6)',
-  con: 'var(--mantine-color-slate-6)',
-  int: 'var(--mantine-color-ash-6)',
-  wis: 'var(--mantine-color-gold-8)',
-  cha: 'var(--mantine-color-bloodRed-8)',
-};
-
 interface Props {
   abilities: AbilityScores;
   savingThrowProficiencies: AbilityKey[];
@@ -47,7 +38,7 @@ export function AbilityBlock({
             key={key}
             p={6}
             ta="center"
-            style={{ ...elevatedStyle, borderLeft: `2px solid ${ABILITY_COLORS[key]}` }}
+            style={elevatedStyle}
           >
             <Text size="xs" tt="uppercase" fw={700} c="ash.3" mb={2}>
               {ABILITY_NAMES[key].slice(0, 3)}

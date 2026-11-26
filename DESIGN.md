@@ -24,6 +24,7 @@ All colors come from the Mantine tuples in `src/theme/index.ts`; components use 
 | Warning / loot | `amber` | Warnings and Loot notes |
 | People / references | `sky` | NPC notes |
 
+- Reference links (rules, skills, race, background) use `.ws-ref`: ash text with a dotted underline, gold only on hover. Ability cards carry no per-ability colour. Warnings and "choice needed" use `amber`; informational badges (class level, subclass, ritual, concentration, rarity, race) use the neutral `default` variant.
 - `subtle`, `light`, `transparent`, `default` and `outline` buttons and action icons without an explicit `color` render neutral (`ash` on `dark`), via the theme. Only filled controls pick up gold by default, so gold stays scarce. Pass `color` explicitly when a quiet control should carry meaning.
 - Shared CSS variables in `src/theme/global.css`: `--journal-rule` (hairlines), `--journal-wash` (hover/selection wash), `--ws-gold-wash` (selected wash), `--journal-ink`, `--journal-paper`, `--journal-surface`, `--journal-accent`. Don't write raw hex or rgba in components.
 - Filled accent controls must meet WCAG AA text contrast. Mantine automatic contrast is the default; gold fills take dark text.

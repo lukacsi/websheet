@@ -81,8 +81,7 @@ export function WikiLink({ tagType, name, source, displayText, size = 'sm' }: Wi
           <Anchor
             component="span"
             size={size}
-            c="gold.2"
-            td="underline dotted"
+            className="ws-ref"
           >
             {displayText || name}
           </Anchor>
