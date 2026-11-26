@@ -98,7 +98,8 @@ export async function loadSavedSource(
   if (!record) {
     throw new SourceError('source_not_found', 'Saved preview character no longer exists');
   }
-  const notes = normalizeNotes(record.notes as string | undefined | null);
+  // A JSON notes field arrives as an object; legacy text records as a string.
+  const notes = normalizeNotes(record.notes as Parameters<typeof normalizeNotes>[0]);
   let entryName: string;
   let entryType: NoteEntryType | null;
   let sourceText: string;

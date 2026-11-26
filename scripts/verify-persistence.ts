@@ -304,7 +304,7 @@ await test('explicit save passphrase merges without replacing newer notes', () =
   const merged = mergeExplicitPassphrase(latest, provided);
   const payload = serializeCharacter(merged);
   assert.equal(payload.passphraseHash, 'passphrase-hash');
-  assert.equal(payload.notes, JSON.stringify(latest.notes));
+  assert.deepEqual(payload.notes, latest.notes);
   assert.deepEqual(merged.notes, latest.notes);
 });
 
@@ -951,7 +951,7 @@ await test('network payload whitelist omits PB system fields but keeps additive 
   assert.equal('createdAt' in payload, false);
   assert.equal('updatedAt' in payload, false);
   assert.deepEqual(payload.classes, character.classes);
-  assert.equal(payload.notes, JSON.stringify(character.notes));
+  assert.deepEqual(payload.notes, character.notes);
 });
 
 await test('captured preview read ETag never changes the write base until adopted', () => {

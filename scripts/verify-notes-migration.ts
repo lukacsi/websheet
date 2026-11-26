@@ -156,8 +156,8 @@ console.log('\n[4] serializeCharacter / deserializeCharacter round-trip');
   });
 
   const payload = serializeCharacter(original);
-  check('serializeCharacter → payload.notes is a JSON string',
-    typeof payload.notes === 'string' && (payload.notes as string).startsWith('{'));
+  check('serializeCharacter → payload.notes is the notes object (JSON field)',
+    typeof payload.notes === 'object' && payload.notes !== null && Array.isArray((payload.notes as { entries?: unknown }).entries));
 
   const decoded = deserializeCharacter(payload);
   check('deserializeCharacter → notes.entries preserved',
@@ -183,8 +183,8 @@ console.log('\n[5] Import path simulation (object input)');
   };
   const char = importShape as unknown as Character;
   const payload = serializeCharacter(char);
-  check('serializeCharacter correctly stringifies notes from object-form import',
-    typeof payload.notes === 'string' && JSON.parse(payload.notes as string).general === 'Imported text');
+  check('serializeCharacter keeps notes from object-form import as an object',
+    typeof payload.notes === 'object' && (payload.notes as { general?: string }).general === 'Imported text');
 }
 
 // === DEFAULT_CHARACTER shape — no mindmap key ===

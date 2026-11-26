@@ -83,7 +83,8 @@ export function serializeCharacter(char: Character): Record<string, unknown> {
     const value = char[field];
     if (value !== undefined) payload[field] = value;
   }
-  payload.notes = JSON.stringify(char.notes);
+  // characters.notes is a PocketBase JSON field (migration 1778523009): send the object.
+  payload.notes = structuredClone(char.notes);
   return payload;
 }
 

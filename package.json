@@ -31,7 +31,8 @@
     "verify:usability": "tsx --tsconfig tsconfig.app.json scripts/verify-usability.tsx",
     "verify:site-qa": "tsx --tsconfig tsconfig.app.json scripts/verify-site-qa.tsx",
     "verify:all": "pnpm run verify && pnpm run preview:check && pnpm run verify:preview-store && pnpm run verify:combat && pnpm run verify:play-controls && pnpm run verify:persistence && pnpm run verify:notes-analysis && pnpm run verify:multiclass && pnpm run verify:multiclass-sheet && pnpm run verify:ai && pnpm run verify:ai-eval && pnpm run verify:ai-benchmark && pnpm run verify:ai-grouping && pnpm run verify:ai-submission && pnpm run verify:workspace && pnpm run verify:usability && pnpm run verify:site-qa",
-    "verify:preview-store": "tsx scripts/verify-preview-store.ts"
+    "verify:preview-store": "tsx scripts/verify-preview-store.ts",
+    "prepare": "husky"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -62,6 +63,8 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.4",
     "postcss": "^8.5.8",
     "postcss-preset-mantine": "^1.18.0",
     "postcss-simple-vars": "^7.0.1",
@@ -69,5 +72,6 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.48.0",
     "vite": "^7.3.1"
-  }
+  },
+  "packageManager": "pnpm@10.33.0"
 }
