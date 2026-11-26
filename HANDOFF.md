@@ -1,6 +1,8 @@
 # Handoff — WebSheet overhaul + AI catch-up (2026-11-26)
 
-**Resume here:** the merge is done locally (step 5). Next: get approval to push `master` to origin (CI then builds the image), check the production `notes` column read-only and back up its PVC, then the homelab digest bump. Or step 3 (quest recall). Browser QA of the AI review flows waits for the preview AI allowance (Dec 1 UTC).
+**Resume here:** `master` is pushed (`432d5b3`, CI green, image `ghcr.io/lukacsi/websheet:432d5b369da18e9b4399917c5abb9e2c8c3913e1`). The production check is done (below). Next, with approval: back up the production PocketBase volume, then bump the homelab frontend digest. Or step 3 (quest recall).
+
+**Production check 2026-11-26 (read-only, port-forward to `svc/pocketbase`):** the notes column is already JSON (2 of 4 records return objects; a `notes.general` JSON-path filter returns 200) and `notes_legacy` is gone, so origin's migrations already ran there and the copy migration is a no-op. All 61 top-level fields the new frontend sends exist in production. Production pocketbase mounts only `/pb_data` (PVC `pocketbase-data`, 5Gi). The frontend has been pinned since 2026-11-16 to the `:latest` of that time, which was the `1b7edcb` CI build (Aug 10) with the JSON-notes code. 2 of the 4 characters have empty notes; whether the May migration emptied them cannot be told from here (check with the players or an older volume backup).
 
 Branch `feat/session-workspace-preview` in this worktree. Nothing is pushed or deployed.
 Commit authorship: the user only — never add AI co-author/attribution lines (see AGENTS.md).
