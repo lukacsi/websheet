@@ -7,7 +7,7 @@ import {
   type PreviewAiBudgetStatus,
   type PreviewAiStatus,
   PREVIEW_AI_CURRENCY,
-  PREVIEW_AI_MODEL,
+  PREVIEW_AI_APP_MODEL,
   PREVIEW_AI_PROVIDER,
 } from '../../../src/types/preview-ai';
 import { ACCOUNTING_NOTE } from './config';
@@ -26,7 +26,7 @@ export function buildStatus(options: {
     status: 'not_configured',
     configured: key !== null,
     provider: PREVIEW_AI_PROVIDER,
-    model: PREVIEW_AI_MODEL,
+    model: PREVIEW_AI_APP_MODEL,
     standardTier: true,
     consentRequired: true,
     ...(characterId ? { characterConsent: store.consent.has(characterId) } : {}),

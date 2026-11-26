@@ -4,6 +4,7 @@ import type { useCharacterSheet } from '@/hooks/useCharacterSheet';
 import { useNotesAi } from '@/hooks/useNotesAi';
 import type { NoteEntry } from '@/types/character';
 import type { PreviewAiAcceptedDelta, PreviewAiEntityRef, PreviewAiJob, PreviewAiStatus } from '@/types/preview-ai';
+import { entityAliases, normalizeEntityTerm } from '@/utils/notes-analysis';
 import { ALL_NOTE_TYPES, NOTE_TYPE_CONFIG } from './notes-types';
 import styles from './NotesAiPanel.module.css';
 
@@ -19,7 +20,7 @@ const jobLabels = {
 
 const droppedReasons: Record<string, string> = {
   evidence_not_exact: 'quote not found in your notes', evidence_chunk_mismatch: 'quote not found in your notes', evidence_empty: 'no quote',
-  duplicate_existing_entity: 'already in your Codex', duplicate_proposed_entity: 'suggested twice', duplicate_relation: 'suggested twice',
+  duplicate_existing_entity: 'already in your Codex', already_proposed: 'already suggested from another part of this session', duplicate_proposed_entity: 'suggested twice', duplicate_relation: 'suggested twice',
   relation_unknown_endpoint: 'pointed at something unknown', self_relation: 'pointed at itself', invalid_proposal_schema: 'malformed',
   invalid_entity_name: 'no name', duplicate_temporary_id: 'malformed', too_many_entities: 'over the limit', too_many_relations: 'over the limit',
 };
@@ -71,22 +72,26 @@ export function NotesAiPanel({ sheet, entryId, active, variant = 'entry' }: { sh
       </Group>
     </details>)}</Stack>
     <Modal opened={!!ai.pending} onClose={ai.closeReview} returnFocus={false} onExitTransitionEnd={() => reviewTrigger.current?.focus()} title="Review additions · nothing is saved yet" size="lg" classNames={{ body: styles.reviewBody, title: styles.modalTitle }}>
-      {ai.pending && <DeltaReview key={ai.pending.acceptedJobId} delta={ai.pending} busy={ai.busy} onApply={ai.apply} />}
+      {ai.pending && <DeltaReview key={ai.pending.acceptedJobId} delta={ai.pending} busy={ai.busy} onApply={ai.apply} existing={sheet.character.notes.entries} />}
       <Button variant="subtle" fullWidth mt="sm" className={styles.button} onClick={ai.closeReview}>Close without applying</Button>
       {ai.error && <Text role="alert" c="red.3">{ai.error}</Text>}
     </Modal>
   </section>;
 }
 
-function DeltaReview({ delta, busy, onApply }: { delta: PreviewAiAcceptedDelta; busy: boolean; onApply: (chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>) => void }) {
-  const [chosen, setChosen] = useState(new Set(delta.newEntries.map((entry) => entry.id)));
+function DeltaReview({ delta, busy, onApply, existing }: { delta: PreviewAiAcceptedDelta; busy: boolean; onApply: (chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>) => void; existing: NoteEntry[] }) {
+  // Another part of the session (or an earlier review) may already have added a card with this name.
+  const taken = new Set(existing.filter((entry) => !delta.newEntries.some((added) => added.id === entry.id)).flatMap((entry) => [entry.name, ...entityAliases(entry)]).map(normalizeEntityTerm));
+  const isTaken = (entry: NoteEntry) => [entry.name, ...(entry.aliases ?? [])].some((surface) => taken.has(normalizeEntityTerm(surface)));
+  const [chosen, setChosen] = useState(new Set(delta.newEntries.filter((entry) => !isTaken(entry)).map((entry) => entry.id)));
   const [edits, setEdits] = useState(new Map<string, Partial<NoteEntry>>());
   const [links, setLinks] = useState(new Set(delta.links.map((_, index) => index)));
   function edit(id: string, patch: Partial<NoteEntry>) { setEdits((current) => new Map(current).set(id, { ...current.get(id), ...patch })); }
   return <Stack>
     <Text size="sm">Choose and edit proposed entries. Only these additions are merged into your latest notes. Existing facts, prose and hierarchy are never replaced.</Text>
     {delta.newEntries.map((entry) => <fieldset key={entry.id} className={styles.reviewEntry}><legend>{entry.name}</legend><Stack gap="sm">
-      <Checkbox label={`Include ${entry.name}`} checked={chosen.has(entry.id)} onChange={(event) => { const next = new Set(chosen); if (event.currentTarget.checked) next.add(entry.id); else next.delete(entry.id); setChosen(next); }} />
+      {isTaken(entry) && <Text size="xs" c="amber.4">Already in your Codex. Left out so nothing is duplicated.</Text>}
+      <Checkbox label={`Include ${entry.name}`} checked={chosen.has(entry.id)} disabled={isTaken(entry)} onChange={(event) => { const next = new Set(chosen); if (event.currentTarget.checked) next.add(entry.id); else next.delete(entry.id); setChosen(next); }} />
       <TextInput label="Suggested name" value={edits.get(entry.id)?.name ?? entry.name} onChange={(event) => edit(entry.id, { name: event.currentTarget.value })} />
       <Select label="Suggested type" value={edits.get(entry.id)?.type ?? entry.type} data={ALL_NOTE_TYPES.map((type) => ({ value: type, label: NOTE_TYPE_CONFIG[type].label }))} onChange={(value) => { const type = ALL_NOTE_TYPES.find((candidate) => candidate === value); if (type) edit(entry.id, { type }); }} />
       <Textarea label="Suggested detail" autosize minRows={4} maxRows={12} value={edits.get(entry.id)?.detail ?? entry.detail} onChange={(event) => edit(entry.id, { detail: event.currentTarget.value })} />

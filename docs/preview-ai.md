@@ -191,6 +191,8 @@ failure fails AI closed before dispatch.
   then the rest of the Codex (sessions excluded), up to 50, so first names and
   titles ("Mira", "the captain") resolve to existing entries.
 - Provider timeout is 150 s (observed throughput is 15-30 output tokens/s).
+- **App jobs use DeepSeek V4 Flash** (`PREVIEW_AI_APP_MODEL`, since 2026-11-26) with the compact Codex-card schema: up to 16 cards per call, no relations, chunks of up to 5,000 chars, up to 300 known names. The shared ledger policy already records this model and its rates, so the policy digest is unchanged. Qwen remains only in the benchmark's historical variant; evaluation and benchmark keep the v1 prompt and full schema.
+- Large logs: each later chunk of an entry receives `alreadyProposed` (cards from this entry's still-current earlier chunks) and repeats are dropped as `already_proposed`. Queue limit 24 pending, 30 submissions/minute. Review unticks cards whose name already exists in the notes.
 - A saved chunk over 100,000 UTF-16 characters or with an empty source is
   rejected before dispatch. Context is bounded by the shared chunk primitives.
 - Independently, the exact aggregate request must fit the 256,000-byte

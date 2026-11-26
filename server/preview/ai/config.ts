@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
+  PREVIEW_AI_APP_MODEL,
   PREVIEW_AI_CURRENCY,
   PREVIEW_AI_MODEL,
   PREVIEW_AI_PROVIDER,
@@ -104,6 +105,9 @@ if (legacyQwenPolicyDigest() !== ORIGINAL_QWEN_POLICY_DIGEST) {
  * tokens, 1,048,576-token context, not deprecated between calls.
  */
 export const DEEPSEEK_EVAL_MODEL = 'deepseek-ai/DeepSeek-V4-Flash-0731' as const;
+if (DEEPSEEK_EVAL_MODEL !== PREVIEW_AI_APP_MODEL) {
+  throw new Error('App extraction must use the DeepSeek profile already covered by the shared ledger policy');
+}
 export const EVAL_INPUT_MICROS_PER_MILLION = 60_000;
 export const EVAL_OUTPUT_MICROS_PER_MILLION = 180_000;
 export const EVAL_CONTEXT_TOKENS = 1_048_576;
@@ -158,7 +162,10 @@ export const PROVIDER_TIMEOUT_MS = 150_000;
  * reservation forever.
  */
 export function requestWorstCaseMicros(bodyBytes: number): number {
-  return Math.ceil((bodyBytes * INPUT_MICROS_PER_MILLION + MAX_TOKENS * OUTPUT_MICROS_PER_MILLION) / 1_000_000);
+  // App jobs use the DeepSeek profile (byte-level BPE as well); its rates bound both models.
+  const input = Math.max(INPUT_MICROS_PER_MILLION, EVAL_INPUT_MICROS_PER_MILLION);
+  const output = Math.max(OUTPUT_MICROS_PER_MILLION, EVAL_OUTPUT_MICROS_PER_MILLION);
+  return Math.ceil((bodyBytes * input + Math.max(MAX_TOKENS, EVAL_MAX_TOKENS) * output) / 1_000_000);
 }
 export const MAX_PROVIDER_RESPONSE_BYTES = 1_000_000;
 

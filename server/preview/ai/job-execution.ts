@@ -12,6 +12,7 @@ import { type BudgetLedger, LedgerError } from './ledger';
 import type { InternalJob } from './job-types';
 import type { JobStore } from './job-store';
 import {
+  APP_PROVIDER_PROFILE,
   callProvider,
   prepareProviderRequest,
   ProviderAdmissionError,
@@ -128,7 +129,7 @@ export class JobExecution {
       // revalidation and is never rebuilt once admitted.
       let prepared: PreparedProviderRequest;
       try {
-        prepared = job.prepared ?? prepareProviderRequest(current);
+        prepared = job.prepared ?? prepareProviderRequest({ ...current, alreadyProposed: job.alreadyProposed });
         job.prepared = undefined;
       } catch (error) {
         job.prepared = undefined;
@@ -196,6 +197,7 @@ export class JobExecution {
             request: prepared,
             transport: this.options.transport,
             signal: controller.signal,
+            profile: APP_PROVIDER_PROFILE,
           }),
           timeout,
         ]);
@@ -245,6 +247,7 @@ export class JobExecution {
           chunkText: job.source.chunk.text,
           sourceEntryId: job.entryId,
           existingEntities: job.source.existingEntities,
+          alreadyProposed: job.alreadyProposed,
         }));
       } catch (error) {
         if (error instanceof ProposalValidationError) {

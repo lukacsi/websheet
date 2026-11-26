@@ -38,6 +38,7 @@ import { BudgetLedger, LedgerError } from '../server/preview/ai/ledger';
 import { createPreviewAiService, type PreviewAiService } from '../server/preview/ai/service';
 import {
   buildProviderBody,
+  APP_PROVIDER_PROFILE,
   callProvider,
   prepareProviderRequest,
   ProviderAdmissionError,
@@ -47,7 +48,7 @@ import {
 } from '../server/preview/ai/provider';
 import { loadSavedSource } from '../server/preview/ai/source';
 import { chunkAiDocument } from '../src/utils/notes-analysis/chunks';
-import { PREVIEW_AI_MODEL } from '../src/types/preview-ai';
+import { PREVIEW_AI_APP_MODEL as PREVIEW_AI_MODEL } from '../src/types/preview-ai';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEST_ROOT = path.join(
@@ -778,7 +779,8 @@ try {
     assert.equal(request.body.max_tokens, 2048);
     assert.equal(request.body.n, 1);
     assert.equal(request.body.stream, false);
-    assert.deepEqual(request.body.chat_template_kwargs, { enable_thinking: false });
+    assert.equal(request.body.reasoning_effort, 'none', 'app jobs use DeepSeek V4 Flash without reasoning');
+    assert.equal(request.body.chat_template_kwargs, undefined);
     const responseFormat = request.body.response_format as Record<string, unknown>;
     assert.equal(responseFormat.type, 'json_schema');
     assert.equal((responseFormat.json_schema as Record<string, unknown>).strict, true);
@@ -941,9 +943,9 @@ try {
     providerScenario = () => ({
       status: 200,
       body: successEnvelope(validProposals(overrunChunk.id), {
-        prompt_tokens: 1_000_000,
+        prompt_tokens: 1_100_000, // beyond DeepSeek V4 Flash's 1,048,576-token context
         completion_tokens: 0,
-        total_tokens: 1_000_000,
+        total_tokens: 1_100_000,
       }),
     });
     const submitted = await submit(first, FIXTURE_ID, overrunChunk);
@@ -1036,7 +1038,7 @@ try {
   await check('cache hit is scoped by character and does not call the provider again', async () => {
     const before = providerCalls;
     const cached = await submit(main, FIXTURE_ID, targetChunk);
-    assert.equal(cached.status, 200);
+    assert.equal(cached.status, 200, await cached.clone().text());
     const cachedBody = (await cached.json()) as Record<string, unknown>;
     assert.equal(cachedBody.cached, true);
     assert.equal(providerCalls, before);
@@ -1060,10 +1062,10 @@ try {
 
   await check('changed context invalidates the scoped cache', async () => {
     const before = providerCalls;
-    // AI groups span headings up to 6,000 chars, so two long filler paragraphs
+    // AI groups span headings up to 5,000 chars, so two long filler paragraphs
     // fill one group and push the target into its own group: only its
     // structured context changes (text/fingerprint stay identical).
-    const filler = 'Opening context changed. '.repeat(120).slice(0, 2990);
+    const filler = 'Opening context changed. '.repeat(120).slice(0, 2490);
     const changedText = `## Session\n\n${filler}\n\n${filler}\n\n${TARGET_TEXT}`;
     setEntryDetail(FIXTURE_ID, changedText);
     const changedChunks = await chunkAiDocument(changedText, {
@@ -1280,6 +1282,42 @@ try {
     assert.equal(proposals.newEntities[0].evidence[0].chunkId, job.chunkId, 'the server fills in the chunk id');
     assert.equal(proposals.relations[0].evidence[0].chunkId, job.chunkId);
     assert.equal(job.dropped, undefined);
+  });
+
+  await check('large logs: later chunks see earlier proposals, repeats are dropped, stale chunks do not count', async () => {
+    const partA = `The Tidesong Bell rang at dusk. ${'Quiet harbour notes. '.repeat(190)}`;
+    const partB = `Later the Tidesong Bell rang again and the Gray Heron docked. ${'More harbour notes. '.repeat(60)}`;
+    const detail = `## Session\n\n${partA}\n\n${partB}`;
+    setEntryDetail(FIXTURE_ID, detail);
+    const chunks = await chunkAiDocument(detail, { characterId: FIXTURE_ID, entryId: ENTRY_ID, kind: 'entry' });
+    assert.equal(chunks.length, 2, 'the log spans two calls');
+    const bell = { tempId: 'tmp_bell', type: 'loot', name: 'Tidesong Bell', aliases: [], detail: 'A bell.', quote: 'Tidesong Bell' };
+    const heron = { tempId: 'tmp_heron', type: 'loot', name: 'Gray Heron', aliases: [], detail: 'A ship.', quote: 'Gray Heron' };
+
+    providerScenario = () => ({ status: 200, body: successEnvelope({ newEntities: [bell] }) });
+    const first = await submit(main, FIXTURE_ID, chunks[0]);
+    const firstJob = await waitForJob(main, FIXTURE_ID, String(((await first.json()) as { job: { id: string } }).job.id));
+    assert.equal(firstJob.state, 'review');
+
+    providerScenario = () => ({ status: 200, body: successEnvelope({ newEntities: [bell, heron] }) });
+    const second = await submit(main, FIXTURE_ID, chunks[1]);
+    const secondJob = await waitForJob(main, FIXTURE_ID, String(((await second.json()) as { job: { id: string } }).job.id));
+    const payloadOf = (index: number) => JSON.parse((providerRequests[index].body.messages as Array<{ content: string }>)[1].content) as { alreadyProposed?: Array<{ name: string }> };
+    assert.deepEqual(payloadOf(providerRequests.length - 1).alreadyProposed?.map((entity) => entity.name), ['Tidesong Bell'], 'the second call is told what the first proposed');
+    assert.deepEqual((secondJob.proposals as { newEntities: Array<{ name: string }> }).newEntities.map((entity) => entity.name), ['Gray Heron']);
+    assert.deepEqual((secondJob.dropped as Array<{ code: string; label: string }>).map((item) => [item.code, item.label]), [['already_proposed', 'Tidesong Bell']]);
+
+    // Editing the first part makes its job stale: its proposals no longer suppress anything.
+    // (The edit is at the end of part A so the second chunk's context, and cache key, change too.)
+    const edited = `## Session\n\n${partA}The fog lifted.\n\n${partB}`;
+    setEntryDetail(FIXTURE_ID, edited);
+    const editedChunks = await chunkAiDocument(edited, { characterId: FIXTURE_ID, entryId: ENTRY_ID, kind: 'entry' });
+    providerScenario = () => ({ status: 200, body: successEnvelope({ newEntities: [bell] }) });
+    const again = await submit(main, FIXTURE_ID, editedChunks[1]);
+    const againJob = await waitForJob(main, FIXTURE_ID, String(((await again.json()) as { job: { id: string } }).job.id));
+    assert.equal(againJob.cacheHit, false);
+    assert.equal(payloadOf(providerRequests.length - 1).alreadyProposed, undefined, 'the stale first-part job is not offered as already proposed');
+    assert.deepEqual((againJob.proposals as { newEntities: Array<{ name: string }> }).newEntities.map((entity) => entity.name), ['Tidesong Bell']);
   });
 
   await check('malformed envelope or wrong model fails the job', async () => {
@@ -1836,9 +1874,9 @@ try {
     providerScenario = () => ({
       status: 200,
       body: successEnvelope(validProposals(overrunChunk.id), {
-        prompt_tokens: 1_000_000,
+        prompt_tokens: 1_100_000, // beyond DeepSeek V4 Flash's 1,048,576-token context
         completion_tokens: 0,
-        total_tokens: 1_000_000,
+        total_tokens: 1_100_000,
         cost: 0.1,
       }),
     });
@@ -2265,6 +2303,7 @@ try {
       request: prepared,
       transport: capture,
       signal: new AbortController().signal,
+      profile: APP_PROVIDER_PROFILE,
     });
     assert.equal(dispatched, validated, 'transport body equals the validated string');
     assert.ok(dispatched.includes(TARGET_TEXT));

@@ -10,7 +10,13 @@ import { z } from 'zod';
 import type { NoteEntry, NoteEntryType } from './character';
 
 export const PREVIEW_AI_PROVIDER = 'deepinfra' as const;
+/** Legacy Qwen model: frozen into the original ledger header digest, benchmarks and grounded drafts. */
 export const PREVIEW_AI_MODEL = 'Qwen/Qwen3.5-9B' as const;
+/**
+ * Model for app extraction jobs since 2026-11-26. On fabricated session logs it found
+ * ~40% more Codex entries than Qwen 3.5 9B at about 4x the speed and similar cost.
+ */
+export const PREVIEW_AI_APP_MODEL = 'deepseek-ai/DeepSeek-V4-Flash-0731' as const;
 export const PREVIEW_AI_CURRENCY = 'USD' as const;
 
 export const NOTE_ENTRY_TYPES = [
@@ -85,7 +91,7 @@ export const previewAiRelationProposalSchema = z
 
 export const previewAiProposalSetSchema = z
   .object({
-    newEntities: z.array(previewAiNewEntityProposalSchema).max(8).default([]),
+    newEntities: z.array(previewAiNewEntityProposalSchema).max(16).default([]),
     relations: z.array(previewAiRelationProposalSchema).max(16).default([]),
   })
   .strict();
@@ -232,7 +238,7 @@ export interface PreviewAiStatus {
   status: PreviewAiStatusKind;
   configured: boolean;
   provider: typeof PREVIEW_AI_PROVIDER;
-  model: typeof PREVIEW_AI_MODEL;
+  model: typeof PREVIEW_AI_APP_MODEL;
   standardTier: true;
   consentRequired: true;
   /** Present only when the caller supplied an authorized characterId. */

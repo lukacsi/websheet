@@ -14,8 +14,8 @@ import { chunkAiDocument, type NoteChunk } from '../../../src/utils/notes-analys
 import { buildEntityIndex, type AnalysisEntity } from '../../../src/utils/notes-analysis/entities';
 import { canonicalJson, sha256Hex } from '../../../src/utils/notes-analysis/hash';
 import type { NoteEntryType } from '../../../src/types/character';
-import { PREVIEW_AI_MODEL } from '../../../src/types/preview-ai';
-import { MAX_TOKENS } from './config';
+import { PREVIEW_AI_APP_MODEL } from '../../../src/types/preview-ai';
+import { EVAL_MAX_TOKENS, EVAL_REASONING_EFFORT } from './config';
 
 export interface SavedSourceVersions {
   promptVersion: string;
@@ -40,10 +40,13 @@ export interface SavedSource {
   existingEntities: AnalysisEntity[];
   sourceFingerprint: string;
   cacheKey: string;
+  /** Every current AI chunk id of this entry (chunk ids derive from text, so presence means unchanged). */
+  entryChunkIds: string[];
 }
 
 const MAX_SOURCE_CHARS = 100_000;
-const MAX_RELEVANT_ENTITIES = 50;
+/** Names/aliases/type only (~5 tokens each); 300 covers a large campaign Codex without retrieval. */
+const MAX_RELEVANT_ENTITIES = 300;
 
 export class SourceError extends Error {
   readonly code: 'source_not_found' | 'source_stale' | 'source_too_large';
@@ -143,14 +146,14 @@ export async function loadSavedSource(
     content: chunk.text,
     context: contextMaterial,
     entities: relevantEntities,
-    model: PREVIEW_AI_MODEL,
+    model: PREVIEW_AI_APP_MODEL,
     settings: {
-      maxTokens: MAX_TOKENS,
+      maxTokens: EVAL_MAX_TOKENS,
       n: 1,
       stream: false,
-      enableThinking: false,
+      reasoningEffort: EVAL_REASONING_EFFORT,
       standardTier: true,
-      responseFormat: 'json_schema.strict',
+      responseFormat: 'json_schema.strict.compact',
     },
     promptVersion: input.versions.promptVersion,
     schemaVersion: input.versions.schemaVersion,
@@ -187,5 +190,6 @@ export async function loadSavedSource(
     existingEntities: entityIndex.entities,
     sourceFingerprint: chunk.fingerprint,
     cacheKey,
+    entryChunkIds: chunks.map((candidate) => candidate.id),
   };
 }

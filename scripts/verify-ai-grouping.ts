@@ -103,7 +103,7 @@ async function main() {
     const big = (label: string) => `${label} ${'w'.repeat(2400)}`;
     const source = `## A\n\n${big('One.')}\n\n${big('Two.')}\n\n## B\n\n${big('Three.')}\n\nFour.\n\n## A\n\nFive.`;
     const chunks = await chunkAiDocument(source, scope());
-    assert.equal(chunks.length, 2, 'the 6,000-unit bound splits a long document');
+    assert.equal(chunks.length, 2, 'the 5,000-unit bound splits a long document');
     for (let index = 1; index < chunks.length; index += 1) {
       assert.ok(chunks[index - 1].end < chunks[index].start, 'groups stay ordered');
     }
@@ -141,18 +141,18 @@ async function main() {
     assert.equal(chunks[0].text.length, 'Árvíztűrő tükörfúrógép. 📜\n\nŐrült ödön 🧭.'.length);
   });
 
-  await check('6000-unit boundary combines and 6001 stays split', async () => {
-    const exact = `${'a'.repeat(2998)}\n\n${'b'.repeat(3000)}`;
+  await check('5000-unit boundary combines and 5001 stays split', async () => {
+    const exact = `${'a'.repeat(2498)}\n\n${'b'.repeat(2500)}`;
     const exactChunks = await chunkAiDocument(exact, scope());
     assert.equal(exactChunks.length, 1);
-    assert.equal(exactChunks[0].text.length, 6000);
-    assert.equal(exactChunks[0].end - exactChunks[0].start, 6000);
+    assert.equal(exactChunks[0].text.length, 5000);
+    assert.equal(exactChunks[0].end - exactChunks[0].start, 5000);
 
-    const over = `${'a'.repeat(2998)}\n\n${'b'.repeat(3001)}`;
+    const over = `${'a'.repeat(2498)}\n\n${'b'.repeat(2501)}`;
     const overChunks = await chunkAiDocument(over, scope());
     assert.equal(overChunks.length, 2);
-    assert.equal(overChunks[0].text, 'a'.repeat(2998));
-    assert.equal(overChunks[1].text, 'b'.repeat(3001));
+    assert.equal(overChunks[0].text, 'a'.repeat(2498));
+    assert.equal(overChunks[1].text, 'b'.repeat(2501));
   });
 
   await check('oversize indivisible blocks stay whole and never truncate', async () => {

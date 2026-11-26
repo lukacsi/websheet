@@ -11,7 +11,7 @@ const errorEnvelopeSchema = z.object({
 const integer = z.number().int().nonnegative();
 export const aiStatusSchema = z.object({
   status: z.enum(['not_configured', 'ready', 'budget_exhausted', 'provider_overrun_blocked', 'accounting_error']),
-  configured: z.boolean(), provider: z.literal('deepinfra'), model: z.literal('Qwen/Qwen3.5-9B'),
+  configured: z.boolean(), provider: z.literal('deepinfra'), model: z.literal('deepseek-ai/DeepSeek-V4-Flash-0731'),
   standardTier: z.literal(true), consentRequired: z.literal(true), characterConsent: z.boolean().optional(),
   budget: z.object({ monthUtc: z.string(), currency: z.literal('USD'), capMicros: integer, spentMicros: integer, reservedMicros: integer, remainingMicros: z.number().int(), reservationMicros: integer, accountingNote: z.string() }).optional(),
   error: errorSchema.optional(),

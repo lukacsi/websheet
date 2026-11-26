@@ -42,8 +42,11 @@ interface Candidate {
 
 const DEFAULT_CONTEXT_CHARS = 500;
 const AI_GROUPING_VERSION = 'ai-groups-v2';
-/** One extraction call per typical session log: fewer calls, no cross-call duplicates, better coreference. */
-const AI_GROUP_MAX_CHARS = 6000;
+/**
+ * One extraction call per ~5,000 chars: a typical session log is one or two calls, and at up to
+ * 16 cards per call a log of any length keeps ~3 cards per 1,000 chars (observed density ~2.5).
+ */
+const AI_GROUP_MAX_CHARS = 5000;
 
 /** Text between two AI-grouped blocks may only be whitespace, headings or thematic breaks. */
 function structuralGap(gap: string): boolean {
@@ -152,7 +155,7 @@ export async function chunkDocument(
 /**
  * AI extraction view over the same local blocks: greedily group adjacent blocks
  * separated only by whitespace, headings or thematic breaks, within the fixed
- * 6,000 UTF-16-unit group bound, so a typical session log is one extraction call.
+ * 5,000 UTF-16-unit group bound, so a typical session log is one or two extraction calls.
  * The group's heading path is the path shared by its first and last block.
  *
  * ponytail: greedy repacking is O(n) but can churn cache keys when a neighbour

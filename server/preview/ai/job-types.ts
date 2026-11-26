@@ -33,6 +33,8 @@ export interface InternalJob {
   accepted: boolean;
   proposals?: PreviewAiProposalSet;
   dropped?: PreviewAiDroppedProposal[];
+  /** Names/aliases proposed by this entry's earlier chunks when this job was submitted. */
+  alreadyProposed?: Array<{ name: string; aliases: string[]; type: PreviewAiProposalSet['newEntities'][number]['type'] }>;
   usage?: PreviewAiUsage;
   error?: { code: string; message: string };
   acceptedDelta?: PreviewAiAcceptedDelta;

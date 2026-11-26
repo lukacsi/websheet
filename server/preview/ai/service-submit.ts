@@ -14,6 +14,7 @@ import type { JobStore } from './job-store';
 import { type BudgetLedger, LedgerError, type LedgerStatus } from './ledger';
 import { prepareProviderRequest, ProviderAdmissionError } from './provider';
 import { loadSavedSource, SourceError, type CharacterLoader, type SavedSource } from './source';
+import { normalizeEntityTerm } from '../../../src/utils/notes-analysis/entities';
 import type { SavedSourceVersions } from './source';
 
 export interface JobSubmitterOptions {
@@ -80,12 +81,25 @@ export class JobSubmitter {
       throw error;
     }
 
+    // Large logs span several serial chunks: show the model (and the filter)
+    // what this entry's earlier chunks already proposed, so cards are not repeated.
+    const alreadyProposed = [...store.jobs.values()]
+      .filter((other) => other.characterId === source.characterId && other.entryId === source.entryId && other.chunkId !== source.chunk.id && source.entryChunkIds.includes(other.chunkId) && other.state === 'review' && other.proposals)
+      .flatMap((other) => other.proposals!.newEntities.map((entity) => ({ name: entity.name, aliases: entity.aliases, type: entity.type })))
+      .slice(0, 200);
+    const proposedSurfaces = new Set(alreadyProposed.flatMap((entity) => [entity.name, ...entity.aliases]).map(normalizeEntityTerm));
+
     const cached = store.cache.get(source.cacheKey);
     if (cached) {
+      const repeated = cached.proposals.newEntities.filter((entity) => [entity.name, ...entity.aliases].some((surface) => proposedSurfaces.has(normalizeEntityTerm(surface))));
+      const keptTemp = new Set(cached.proposals.newEntities.filter((entity) => !repeated.includes(entity)).map((entity) => entity.tempId));
       const job = store.reviewJob(
         store.newJobId(),
         source,
-        cached.proposals,
+        {
+          newEntities: cached.proposals.newEntities.filter((entity) => keptTemp.has(entity.tempId)),
+          relations: cached.proposals.relations.filter((relation) => [relation.from, relation.to].every((ref) => ref.ref !== 'new' || keptTemp.has(ref.tempId))),
+        },
         {
           ...cached.usage,
           costMicros: 0,
@@ -94,7 +108,7 @@ export class JobSubmitter {
           cached: true,
         },
         true,
-        cached.dropped,
+        [...(cached.dropped ?? []), ...repeated.map((entity) => ({ kind: 'entity' as const, label: entity.name, code: 'already_proposed' }))],
       );
       store.addJob(job);
       return {
@@ -117,7 +131,7 @@ export class JobSubmitter {
 
     let prepared: ReturnType<typeof prepareProviderRequest>;
     try {
-      prepared = prepareProviderRequest(source);
+      prepared = prepareProviderRequest({ ...source, alreadyProposed });
     } catch (error) {
       if (error instanceof ProviderAdmissionError) {
         throw new PreviewHttpError(413, 'ai_source_too_large', error.message);
@@ -140,6 +154,7 @@ export class JobSubmitter {
       cacheKey: source.cacheKey,
       source,
       prepared,
+      ...(alreadyProposed.length ? { alreadyProposed } : {}),
       state: 'queued' as const,
       createdAt: timestamp,
       updatedAt: timestamp,

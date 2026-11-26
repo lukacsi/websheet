@@ -10,10 +10,13 @@
  * trusted provider-reported cost accompanies consistent counts.
  */
 
-import { PREVIEW_AI_MODEL } from '../../../src/types/preview-ai';
+import { PREVIEW_AI_APP_MODEL, PREVIEW_AI_MODEL } from '../../../src/types/preview-ai';
 import {
   CONTEXT_TOKENS,
   DEEPINFRA_ENDPOINT,
+  EVAL_CONTEXT_TOKENS,
+  EVAL_INPUT_MICROS_PER_MILLION,
+  EVAL_OUTPUT_MICROS_PER_MILLION,
   INPUT_MICROS_PER_MILLION,
   MAX_PROVIDER_RESPONSE_BYTES,
   OUTPUT_MICROS_PER_MILLION,
@@ -67,6 +70,16 @@ export const QWEN_PROVIDER_PROFILE: ProviderProfile = {
   contextTokens: CONTEXT_TOKENS,
   reservationMicros: RESERVATION_MICROS,
   requireReportedModel: false,
+};
+
+/** App extraction jobs: DeepSeek V4 Flash at the rates the shared ledger policy already records. */
+export const APP_PROVIDER_PROFILE: ProviderProfile = {
+  model: PREVIEW_AI_APP_MODEL,
+  inputMicrosPerMillion: EVAL_INPUT_MICROS_PER_MILLION,
+  outputMicrosPerMillion: EVAL_OUTPUT_MICROS_PER_MILLION,
+  contextTokens: EVAL_CONTEXT_TOKENS,
+  reservationMicros: RESERVATION_MICROS,
+  requireReportedModel: true,
 };
 
 export interface ProviderUsage {

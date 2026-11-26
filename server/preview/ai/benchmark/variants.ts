@@ -10,14 +10,14 @@ import {
   EVAL_PROVIDER_PROFILE,
   prepareEvalProviderRequest,
 } from '../eval-provider';
+import { prepareQwenProviderRequest } from '../provider-payload';
 import {
   QWEN_PROVIDER_PROFILE,
-  prepareProviderRequest,
   type PreparedProviderRequest,
   type ProviderPayloadSource,
   type ProviderProfile,
 } from '../provider';
-import { PROPOSAL_JSON_SCHEMA, SYSTEM_PROMPT } from '../provider-schema';
+import { LEGACY_SYSTEM_PROMPT, PROPOSAL_JSON_SCHEMA } from '../provider-schema';
 import { sha256Utf8 } from './schema';
 
 export type BenchmarkVariantKey = 'qwen' | 'deepseek';
@@ -43,7 +43,7 @@ export const BENCHMARK_VARIANTS: readonly BenchmarkVariant[] = [
     key: 'qwen',
     model: PREVIEW_AI_MODEL,
     profile: BENCHMARK_QWEN_PROFILE,
-    prepare: prepareProviderRequest,
+    prepare: prepareQwenProviderRequest,
   },
   {
     key: 'deepseek',
@@ -64,7 +64,7 @@ export function benchmarkVariant(key: BenchmarkVariantKey): BenchmarkVariant {
 /** Frozen prompt/schema identities that a run state is bound to. */
 export function benchmarkPromptSchemaHashes(): { systemPromptSha256: string; schemaSha256: string } {
   return {
-    systemPromptSha256: sha256Utf8(SYSTEM_PROMPT),
+    systemPromptSha256: sha256Utf8(LEGACY_SYSTEM_PROMPT),
     schemaSha256: sha256Utf8(JSON.stringify(PROPOSAL_JSON_SCHEMA)),
   };
 }

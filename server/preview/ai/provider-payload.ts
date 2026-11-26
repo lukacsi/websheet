@@ -8,10 +8,10 @@
  * the immutable string that was validated.
  */
 
-import { PREVIEW_AI_MODEL } from '../../../src/types/preview-ai';
+import { PREVIEW_AI_APP_MODEL, PREVIEW_AI_MODEL } from '../../../src/types/preview-ai';
 import type { NoteEntryType } from '../../../src/types/character';
-import { MAX_PROVIDER_INPUT_BYTES, MAX_TOKENS } from './config';
-import { COMPACT_PROPOSAL_RESPONSE_FORMAT, SYSTEM_PROMPT } from './provider-schema';
+import { EVAL_MAX_TOKENS, EVAL_REASONING_EFFORT, MAX_PROVIDER_INPUT_BYTES, MAX_TOKENS } from './config';
+import { COMPACT_PROPOSAL_RESPONSE_FORMAT, LEGACY_SYSTEM_PROMPT, PROPOSAL_RESPONSE_FORMAT, SYSTEM_PROMPT } from './provider-schema';
 
 declare const preparedRequestBrand: unique symbol;
 
@@ -34,6 +34,8 @@ export interface ProviderPayloadSource {
     aliases: string[];
     type: NoteEntryType;
   }>;
+  /** Cards already proposed for other chunks of the same entry (large logs span several calls). */
+  alreadyProposed?: Array<{ name: string; aliases: string[]; type: NoteEntryType }>;
 }
 
 export const PROVIDER_INPUT_LIMIT_MESSAGE =
@@ -73,22 +75,43 @@ export function buildProviderPayload(source: ProviderPayloadSource): Record<stri
       aliases: entity.aliases,
       type: entity.type,
     })),
+    ...(source.alreadyProposed?.length ? { alreadyProposed: source.alreadyProposed } : {}),
   };
 }
 
 export function buildProviderBody(source: ProviderPayloadSource): Record<string, unknown> {
   return {
-    model: PREVIEW_AI_MODEL,
+    model: PREVIEW_AI_APP_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       { role: 'user', content: JSON.stringify(buildProviderPayload(source)) },
     ],
     response_format: COMPACT_PROPOSAL_RESPONSE_FORMAT,
+    max_tokens: EVAL_MAX_TOKENS,
+    n: 1,
+    stream: false,
+    reasoning_effort: EVAL_REASONING_EFFORT,
+  };
+}
+
+/** Legacy Qwen request (full schema, v1 prompt) for the benchmark's historical Qwen variant only. */
+export function buildQwenProviderBody(source: ProviderPayloadSource): Record<string, unknown> {
+  return {
+    model: PREVIEW_AI_MODEL,
+    messages: [
+      { role: 'system', content: LEGACY_SYSTEM_PROMPT },
+      { role: 'user', content: JSON.stringify(buildProviderPayload(source)) },
+    ],
+    response_format: PROPOSAL_RESPONSE_FORMAT,
     max_tokens: MAX_TOKENS,
     n: 1,
     stream: false,
     chat_template_kwargs: { enable_thinking: false },
   };
+}
+
+export function prepareQwenProviderRequest(source: ProviderPayloadSource): PreparedProviderRequest {
+  return admitProviderBody(JSON.stringify(buildQwenProviderBody(source)));
 }
 
 const admittedRequests = new WeakSet<object>();

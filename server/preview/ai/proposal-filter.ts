@@ -33,6 +33,8 @@ export interface FilteredProposals {
   dropped: DroppedProposal[];
 }
 
+/** Matches the shared proposal schema and the compact app schema. */
+const MAX_ENTITIES = 16;
 const SKIPPED = new Set(['*', '_', '`', '#', '>', '~']);
 const EQUIVALENT: Record<string, string> = {
   '‘': "'", '’': "'", '‚': "'", '′': "'",
@@ -135,7 +137,12 @@ function expandCompact(item: unknown, chunkId: string): unknown {
   return { ...rest, ...('name' in rest && !('tags' in rest) ? { tags: [] } : {}), evidence: [{ chunkId, quote }] };
 }
 
-export function filterProposalSet(raw: unknown, context: ProposalValidationContext): FilteredProposals {
+export interface FilterContext extends ProposalValidationContext {
+  /** Names/aliases already proposed for other chunks of this entry. */
+  alreadyProposed?: ReadonlyArray<{ name: string; aliases: readonly string[] }>;
+}
+
+export function filterProposalSet(raw: unknown, context: FilterContext): FilteredProposals {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new ProposalValidationError('invalid_proposal_schema', 'Provider proposals do not match the schema');
   }
@@ -148,12 +155,13 @@ export function filterProposalSet(raw: unknown, context: ProposalValidationConte
 
   const dropped: DroppedProposal[] = [];
   const existingSurfaces = surfacesOf(context.existingEntities);
+  const elsewhere = new Set((context.alreadyProposed ?? []).flatMap((entity) => [entity.name, ...entity.aliases]).map(normalizeEntityTerm).filter(Boolean));
   const existingIds = new Set(context.existingEntities.map((entity) => entity.id));
   const nameByTemp = new Map<string, string>();
   const proposedSurfaces = new Set<string>();
   const newEntities: PreviewAiProposalSet['newEntities'] = [];
 
-  for (const item of rawEntities.slice(0, 8)) {
+  for (const item of rawEntities.slice(0, MAX_ENTITIES)) {
     const parsed = previewAiNewEntityProposalSchema.safeParse(item);
     const label = typeof (item as { name?: unknown })?.name === 'string' ? String((item as { name: string }).name).slice(0, 80) : 'Unnamed entity';
     if (!parsed.success) { dropped.push({ kind: 'entity', label, code: 'invalid_proposal_schema' }); continue; }
@@ -165,6 +173,7 @@ export function filterProposalSet(raw: unknown, context: ProposalValidationConte
     if (existingIds.has(entity.tempId) || nameByTemp.has(entity.tempId)) { dropped.push({ kind: 'entity', label: name, code: 'duplicate_temporary_id' }); continue; }
     if (existingSurfaces.has(normalizeEntityTerm(name))) { dropped.push({ kind: 'entity', label: name, code: 'duplicate_existing_entity' }); continue; }
     if (proposedSurfaces.has(normalizeEntityTerm(name))) { dropped.push({ kind: 'entity', label: name, code: 'duplicate_proposed_entity' }); continue; }
+    if (elsewhere.has(normalizeEntityTerm(name)) || aliases.some((alias) => elsewhere.has(normalizeEntityTerm(alias)))) { dropped.push({ kind: 'entity', label: name, code: 'already_proposed' }); continue; }
     // An alias that is already someone else's name is dropped, not the entity.
     const freeAliases = aliases.filter((alias) => {
       const normalized = normalizeEntityTerm(alias);
@@ -183,7 +192,7 @@ export function filterProposalSet(raw: unknown, context: ProposalValidationConte
       evidence,
     });
   }
-  for (const item of rawEntities.slice(8)) {
+  for (const item of rawEntities.slice(MAX_ENTITIES)) {
     const label = typeof (item as { name?: unknown })?.name === 'string' ? String((item as { name: string }).name).slice(0, 80) : 'Unnamed entity';
     dropped.push({ kind: 'entity', label, code: 'too_many_entities' });
   }

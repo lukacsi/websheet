@@ -53,7 +53,7 @@ import {
   runEvaluation,
 } from '../server/preview/ai/eval-run';
 import { runEvalCli, type EvalCliDeps } from '../server/preview/ai/eval-cli';
-import { PROPOSAL_JSON_SCHEMA, SYSTEM_PROMPT } from '../server/preview/ai/provider-schema';
+import { PROPOSAL_JSON_SCHEMA, LEGACY_SYSTEM_PROMPT as SYSTEM_PROMPT } from '../server/preview/ai/provider-schema';
 import type { ProviderTransport } from '../server/preview/ai/provider-transport';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

@@ -22,7 +22,7 @@ import {
   type ProviderPayloadSource,
 } from './provider-payload';
 import type { ProviderProfile } from './provider';
-import { PROPOSAL_RESPONSE_FORMAT, SYSTEM_PROMPT } from './provider-schema';
+import { LEGACY_SYSTEM_PROMPT, PROPOSAL_RESPONSE_FORMAT } from './provider-schema';
 
 export const EVAL_PROVIDER_PROFILE: ProviderProfile = {
   model: DEEPSEEK_EVAL_MODEL,
@@ -37,7 +37,7 @@ export function buildEvalProviderBody(source: ProviderPayloadSource): Record<str
   return {
     model: DEEPSEEK_EVAL_MODEL,
     messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: LEGACY_SYSTEM_PROMPT },
       { role: 'user', content: JSON.stringify(buildProviderPayload(source)) },
     ],
     response_format: PROPOSAL_RESPONSE_FORMAT,

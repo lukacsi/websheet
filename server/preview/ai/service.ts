@@ -72,8 +72,9 @@ export interface PreviewAiService {
 }
 
 const DEFAULT_TIMEOUT_MS = PROVIDER_TIMEOUT_MS;
-const DEFAULT_MAX_PENDING = 8;
-const DEFAULT_RATE_MAX = 10;
+/** A 40,000-char log is ~8 serial chunks; leave room for a second entry. */
+const DEFAULT_MAX_PENDING = 24;
+const DEFAULT_RATE_MAX = 30;
 const DEFAULT_RATE_WINDOW_MS = 60_000;
 const DEFAULT_CACHE_CAPACITY = 50;
 const DEFAULT_MAX_JOBS = 200;
