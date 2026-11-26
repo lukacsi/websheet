@@ -45,7 +45,9 @@ All colors come from the Mantine tuples in `src/theme/index.ts`; components use 
 - Cards in the same row align repeated actions to a shared baseline.
 - Default radius is `sm` (4px): crisp, not pill-shaped.
 - One 56px global header; preview identity is inline, not a second banner.
-- The character header, play controls and section navigation stay in the same places on all six tabs. At desktop widths (75em and up), non-Notes tabs show abilities, saves and skills to the left and vitals to the right. Notes uses the full section width.
+- The character header, play controls and section navigation stay in the same places on all six tabs. At desktop widths (75em and up), non-Notes tabs show abilities, saves and skills to the left and a right rail with a **Vitals / Journal** switch (remembered per browser). Journal shows the current session, a capture box, the latest lines and "In this session" entities; clicking one opens it in Notes. Notes uses the full section width.
+- Below 75em, non-Notes tabs show a floating gold **Note** button that opens the same journal panel as a bottom sheet. Captures append to the Notes workspace's current session, else the newest session, else start one; the Notes tab's own view state is never rewritten from outside.
+- On phones (below 768px) the six section tabs become a bottom navigation bar (icon over a short label, safe-area padded), below the save bar. They remain the same mounted Mantine Tabs; there is no separate More menu.
 - The selected section and the two desktop sidebars scroll independently. Notes retains its native editor/reading panes.
 - Narrow sheets and Notes expose the same character controls through the Character drawer. Casting and pins stay in the play dock.
 - Save/Create remains visible. Rests, inspiration, quick lookup, export and identity editing live under the consistently named Sheet actions control.

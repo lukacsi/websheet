@@ -26,7 +26,7 @@
 .focusExit { justify-self: start; padding-inline: 0; }
 .body, .center, .tabs { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .tabs.tabs { display: flex; flex-direction: column; }
-.sectionFrame { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
+.sectionFrame { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
 .sectionFrame[data-sidebars] { grid-template-columns: clamp(16rem, 19vw, 19rem) minmax(0, 1fr) clamp(16rem, 18vw, 18rem); }
 .sectionPanels { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .rail { min-width: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 var(--mantine-spacing-sm) var(--mantine-spacing-md); background: var(--journal-wash); }
@@ -37,10 +37,16 @@
 .tab.tab { min-height: 3rem; flex-shrink: 0; gap: var(--mantine-spacing-xs); padding-inline: var(--mantine-spacing-md); font-family: var(--mantine-font-family); font-size: var(--mantine-font-size-md); font-weight: 600; }
 .tabPanel.tabPanel { flex: 1; min-height: 0; min-width: 0; padding: var(--mantine-spacing-lg); overflow-y: auto; scrollbar-gutter: stable; }
 .tabPanel > :global(.mantine-Stack-root), .tabPanel > :global(.mantine-Accordion-root) { max-width: 72rem; margin-inline: auto; }
-.moreTabs.moreTabs { display: none; }
+.railSwitch { position: sticky; top: 0; z-index: 2; margin: var(--mantine-spacing-sm) 0 var(--mantine-spacing-xs); box-shadow: 0 -0.75rem 0 var(--mantine-color-dark-8); }
+.captureFab.captureFab { position: absolute; right: var(--mantine-spacing-md); bottom: var(--mantine-spacing-md); z-index: 3; min-height: 2.75rem; padding-inline: var(--mantine-spacing-md); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+.captureSheet.captureSheet { height: auto; border-radius: var(--mantine-radius-md) var(--mantine-radius-md) 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); max-height: 85dvh; }
 .recovery { flex-shrink: 0; max-height: 35dvh; overflow-y: auto; border-top: 1px solid var(--journal-rule); }
 .recovery > :global(.mantine-Paper-root) { margin-top: 0; padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg); }
 .recovery summary { cursor: pointer; color: var(--mantine-color-ash-3); min-height: 1.75rem; }
+@media (max-width: 74.99em) {
+  /* Room for the floating Note button at the end of each panel. */
+  .tabPanel.tabPanel { padding-bottom: 5rem; }
+}
 @media (min-width: 768px) {
   .identityRow.identityRow { flex-wrap: nowrap; }
   .characterName { flex: 0 1 20rem; }
@@ -59,8 +65,16 @@
   .identityMetadata button { font-size: var(--mantine-font-size-xs); }
   .identityMetadata :global(.mantine-ActionIcon-root) { display: none; }
   .tabBar { padding-inline: 0; }
-  .tab.tab { min-height: 2.75rem; font-size: var(--mantine-font-size-sm); padding-inline: var(--mantine-spacing-sm); }
   .tabPanel.tabPanel { padding: var(--mantine-spacing-sm); }
-  .moreTabs.moreTabs { display: block; flex-shrink: 0; min-height: 2.75rem; padding-inline: var(--mantine-spacing-xs); }
+  /* Bottom navigation: same Tabs, moved below the panels and the save bar. */
+  .tabBar { order: 3; padding: 0 0 env(safe-area-inset-bottom, 0px); border-bottom: 0; border-top: 1px solid var(--journal-rule); background: var(--mantine-color-dark-8); }
+  .tabList.tabList { overflow: visible; }
+  .tabList.tabList::before { display: none; }
+  .tab.tab { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 3.5rem; margin: 0; padding: 4px 2px; border-bottom: 0; border-top: 2px solid transparent; font-size: 0.6875rem; font-weight: 600; color: var(--mantine-color-ash-5); }
+  .tab.tab[data-active] { color: var(--mantine-color-ash-0); }
+  .tab :global(.mantine-Tabs-tabSection) { margin: 0; }
+  .tab :global(.mantine-Tabs-tabLabel) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recovery { order: 2; }
+  .sectionFrame { order: 1; }
   .recovery > :global(.mantine-Paper-root) { padding-inline: var(--mantine-spacing-sm); }
 }

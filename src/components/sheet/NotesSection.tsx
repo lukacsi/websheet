@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Group, Menu, Text, TextInput } from '@mantine/core';
 import { IconBook2, IconChevronDown } from '@tabler/icons-react';
 import type { useCharacterSheet } from '@/hooks/useCharacterSheet';
@@ -19,7 +19,10 @@ import { NotesOverview } from './NotesOverview';
 import journal from './SessionJournal.module.css';
 import styles from './NotesWorkspace.module.css';
 
-export function NotesSection({ sheet, active, focused, onWritingFocus }: { sheet: ReturnType<typeof useCharacterSheet>; active: boolean; focused: boolean; onWritingFocus: () => void }) {
+/** A request from outside the Notes tab (journal rail, capture sheet) to open one entry. */
+export interface NotesOpenRequest { id: string; nonce: number }
+
+export function NotesSection({ sheet, active, focused, onWritingFocus, openRequest }: { sheet: ReturnType<typeof useCharacterSheet>; active: boolean; focused: boolean; onWritingFocus: () => void; openRequest?: NotesOpenRequest | null }) {
   const { character, update, draftScope } = sheet;
   const notes = character.notes;
   const { view, change, warning } = useNotesWorkspaceView(draftScope ?? 'pending', notes.entries);
@@ -50,6 +53,14 @@ export function NotesSection({ sheet, active, focused, onWritingFocus }: { sheet
   function open(id: string | null, remember = false) {
     change({ selected: id, page: 'journal', fromOutline: false, back: remember ? sourceId : null });
   }
+  const handledOpen = useRef<number | null>(null);
+  useEffect(() => {
+    if (!openRequest || handledOpen.current === openRequest.nonce) return;
+    handledOpen.current = openRequest.nonce;
+    if (!notes.entries.some((item) => item.id === openRequest.id)) return;
+    const target = notes.entries.find((item) => item.id === openRequest.id);
+    change({ selected: openRequest.id, page: 'journal', fromOutline: false, back: null, ...(target?.type === 'session' ? { session: openRequest.id, standalone: false } : {}) });
+  }, [openRequest, notes.entries, change]);
   function resume(id: string) {
     change({ selected: id, session: id, page: 'journal', standalone: false, mode: 'write', fromOutline: false, back: null });
     requestAnimationFrame(()=>document.getElementById('notes-markdown')?.focus({ preventScroll:true }));

@@ -1,0 +1,20 @@
+.rail { display: flex; flex-direction: column; gap: var(--mantine-spacing-md); padding-top: var(--mantine-spacing-sm); min-width: 0; }
+.head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.eyebrow { font: 600 var(--mantine-font-size-xs)/1.3 var(--mantine-font-family); letter-spacing: .06em; text-transform: uppercase; color: var(--mantine-color-ash-5); }
+.title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mantine-spacing-sm); padding: 0; border: 0; background: none; color: var(--mantine-color-ash-0); font: 600 var(--mantine-font-size-md)/1.35 var(--mantine-font-family); text-align: left; cursor: pointer; overflow-wrap: anywhere; min-height: 1.75rem; }
+.title:hover { color: var(--mantine-color-gold-3); }
+.title time { flex-shrink: 0; font: 400 var(--mantine-font-size-xs) var(--mantine-font-family-monospace); color: var(--mantine-color-ash-6); }
+.muted { margin: 0; color: var(--mantine-color-ash-5); font-size: var(--mantine-font-size-sm); }
+.capture { display: flex; flex-direction: column; align-items: flex-end; gap: var(--mantine-spacing-xs); }
+.capture > :first-child { align-self: stretch; }
+.lines { margin: 0; padding: 0 0 0 var(--mantine-spacing-sm); list-style: none; display: flex; flex-direction: column; gap: 6px; border-left: 2px solid var(--journal-rule); font-size: var(--mantine-font-size-sm); line-height: 1.45; color: var(--mantine-color-ash-3); overflow-wrap: anywhere; }
+.lines li:last-child { color: var(--mantine-color-ash-1); }
+.block { display: flex; flex-direction: column; gap: var(--mantine-spacing-xs); }
+.blockTitle { display: flex; justify-content: space-between; margin: 0; font: 600 var(--mantine-font-size-xs)/1.3 var(--mantine-font-family); letter-spacing: .06em; text-transform: uppercase; color: var(--mantine-color-ash-5); }
+.blockTitle span { font-family: var(--mantine-font-family-monospace); letter-spacing: 0; }
+.entities { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.entities button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--mantine-spacing-xs); width: 100%; min-height: 2.25rem; padding: 0 var(--mantine-spacing-xs); border: 0; border-radius: var(--mantine-radius-sm); background: none; color: var(--mantine-color-ash-1); font: inherit; font-size: var(--mantine-font-size-sm); text-align: left; cursor: pointer; }
+.entities button:hover { background: var(--journal-wash); }
+.entities span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entities small { color: var(--mantine-color-ash-6); font-size: var(--mantine-font-size-xs); }
+.openAll { align-self: flex-start; padding-inline: 0; }

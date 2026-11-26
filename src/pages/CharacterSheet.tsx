@@ -4,10 +4,10 @@ import { useParams } from 'react-router-dom';
 import {
   Container, Text, TextInput, Group, Stack, Paper,
   LoadingOverlay, Button, Checkbox, Select, NumberInput, Tabs, ActionIcon,
-  Modal, PasswordInput, Image, Tooltip, Menu, Title,
+  Modal, PasswordInput, Image, Tooltip, Title, SegmentedControl, Drawer,
 } from '@mantine/core';
 import { Link } from 'react-router-dom';
-import { IconMoon, IconCampfire, IconPencil, IconCheck, IconDownload, IconUser, IconNotebook, IconSwords, IconWand, IconBackpack, IconListDetails } from '@tabler/icons-react';
+import { IconMoon, IconCampfire, IconPencil, IconCheck, IconDownload, IconUser, IconNotebook, IconSwords, IconWand, IconBackpack, IconListDetails, IconPlus } from '@tabler/icons-react';
 import { hashPassphrase } from '@/utils/passphrase';
 import { exportCharacter, downloadJson } from '@/utils/character-import';
 import { numOrDefault } from '@/utils/form-helpers';
@@ -15,8 +15,15 @@ import { surfaceStyle } from '@/theme/styles';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { useCharacterSheet } from '@/hooks/useCharacterSheet';
 import styles from './CharacterSheet.module.css';
+
+const RAIL_KEY = 'websheet:right-rail:v1';
+type RailView = 'vitals' | 'journal';
+function readRailView(): RailView {
+  try { return localStorage.getItem(RAIL_KEY) === 'journal' ? 'journal' : 'vitals'; } catch { return 'vitals'; }
+}
 import { ProficienciesSection } from '@/components/sheet/ProficienciesSection';
-import { NotesSection } from '@/components/sheet/NotesSection';
+import { NotesSection, type NotesOpenRequest } from '@/components/sheet/NotesSection';
+import { JournalRail } from '@/components/sheet/JournalRail';
 import { SpellcastingSection } from '@/components/sheet/SpellcastingSection';
 import { SpellsSection } from '@/components/sheet/SpellsSection';
 import { CurrencySection } from '@/components/sheet/CurrencySection';
@@ -49,6 +56,18 @@ export function CharacterSheet() {
   const wide = useMediaQuery('(min-width: 75em)');
   const inlineDetails = !!wide && activeTab !== 'notes';
   const [writingFocus, setWritingFocus] = useState(false);
+  const [railView, setRailViewState] = useState<RailView>(readRailView);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState<NotesOpenRequest | null>(null);
+  function setRailView(next: RailView) {
+    setRailViewState(next);
+    try { localStorage.setItem(RAIL_KEY, next); } catch { /* storage may be blocked; the choice still applies to this tab */ }
+  }
+  function openInNotes(entryId: string) {
+    setCaptureOpen(false);
+    setNotesOpen({ id: entryId, nonce: Date.now() });
+    setActiveTab('notes');
+  }
   const focused = activeTab === 'notes' && writingFocus;
   const [editIdentity, setEditIdentity] = useState(false);
   const [editClasses, setEditClasses] = useState(false);
@@ -247,10 +266,6 @@ export function CharacterSheet() {
             <Tabs.Tab value="notes" leftSection={<IconNotebook size={17} />}>Notes</Tabs.Tab>
             <Tabs.Tab value="about" leftSection={<IconUser size={17} />}>About</Tabs.Tab>
           </Tabs.List>
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target><Button variant="subtle" className={styles.moreTabs} aria-label="More sheet tabs">More ▾</Button></Menu.Target>
-            <Menu.Dropdown>{['Combat', 'Spells', 'Inventory', 'Features', 'Notes', 'About'].map((label) => <Menu.Item key={label} onClick={() => setActiveTab(label.toLowerCase())}>{label}</Menu.Item>)}</Menu.Dropdown>
-          </Menu>
           </div>
 
           <div className={styles.sectionFrame} data-sidebars={inlineDetails || undefined}>
@@ -365,7 +380,7 @@ export function CharacterSheet() {
           </Tabs.Panel>
 
           <Tabs.Panel value="notes">
-            {sheet.draftScope && <NotesSection sheet={sheet} active={activeTab === 'notes'} focused={focused} onWritingFocus={() => setWritingFocus(true)} />}
+            {sheet.draftScope && <NotesSection sheet={sheet} active={activeTab === 'notes'} focused={focused} onWritingFocus={() => setWritingFocus(true)} openRequest={notesOpen} />}
           </Tabs.Panel>
 
           <Tabs.Panel value="about">
@@ -444,12 +459,31 @@ export function CharacterSheet() {
             </Stack>
           </Tabs.Panel>
           </div>
-          {inlineDetails && <aside className={styles.rail} aria-label="Character vitals"><CharacterDetails {...details} placement="right" /></aside>}
+          {inlineDetails && <aside className={styles.rail} aria-label={railView === 'journal' ? 'Session journal' : 'Character vitals'}>
+            <SegmentedControl
+              fullWidth size="xs" className={styles.railSwitch} aria-label="Right panel"
+              value={railView} onChange={(value) => setRailView(value as RailView)}
+              data={[{ value: 'vitals', label: 'Vitals' }, { value: 'journal', label: 'Journal' }]}
+            />
+            <div hidden={railView !== 'vitals'}><CharacterDetails {...details} placement="right" /></div>
+            {railView === 'journal' && <JournalRail notes={character.notes} scope={sheet.draftScope} onNotesChange={(notes) => update({ notes })} onOpen={openInNotes} />}
+          </aside>}
+          {!wide && activeTab !== 'notes' && !focused && <Button
+            className={styles.captureFab} color="gold" radius="xl" leftSection={<IconPlus size={18} />}
+            aria-haspopup="dialog" onClick={() => setCaptureOpen(true)}
+          >Note</Button>}
           </div>
+          <div className={styles.recovery}><SaveRecoveryPanel sheet={sheet} /></div>
         </Tabs>
-        <div className={styles.recovery}><SaveRecoveryPanel sheet={sheet} /></div>
         </div>
       </div>
+
+      <Drawer
+        opened={captureOpen} onClose={() => setCaptureOpen(false)} position="bottom" size="auto"
+        title="Session journal" classNames={{ content: styles.captureSheet }} closeButtonProps={{ 'aria-label': 'Close journal capture' }}
+      >
+        <JournalRail notes={character.notes} scope={sheet.draftScope} onNotesChange={(notes) => update({ notes })} onOpen={openInNotes} onCaptured={() => setCaptureOpen(false)} autoFocus />
+      </Drawer>
 
       {/* Passphrase modal for new sheets */}
       <ClassesEditor character={character} onChange={update} opened={editClasses} onClose={() => setEditClasses(false)} />

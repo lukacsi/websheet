@@ -71,11 +71,12 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
   return (
     <Stack gap="xs">
       {attacks.length > 0 && (
+        <Table.ScrollContainer minWidth={400} type="native">
         <Table withRowBorders verticalSpacing={2} horizontalSpacing="xs" fz="sm">
           <Table.Thead style={{ borderBottom: '1px solid var(--journal-rule)' }}>
             <Table.Tr>
               <Table.Th><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Name</Text></Table.Th>
-              <Table.Th w={80} ta="center"><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Atk Bonus</Text></Table.Th>
+              <Table.Th w={64} ta="center"><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }} title="Attack bonus">Atk</Text></Table.Th>
               <Table.Th><Text size="xs" fw={600} c="ash.5" tt="uppercase" style={{ letterSpacing: '0.5px' }}>Damage/Type</Text></Table.Th>
               <Table.Th w={30} />
             </Table.Tr>
@@ -127,6 +128,7 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
             ))}
           </Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
       )}
 
       <Button.Group>

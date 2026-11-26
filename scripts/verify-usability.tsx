@@ -23,7 +23,9 @@ assert.ok(review.includes('onChange(suggestion.patch)') && review.includes('>App
 const sheet = readFileSync(new URL('../src/pages/CharacterSheet.tsx', import.meta.url), 'utf8');
 const sheetStyles = readFileSync(new URL('../src/pages/CharacterSheet.module.css', import.meta.url), 'utf8');
 assert.match(sheetStyles, /\.tabs\.tabs\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/, 'Sheet Tabs must beat Mantine root display/direction so panels can scroll');
-assert.ok(sheet.includes('aria-label="More sheet tabs"') && sheet.includes('keepMounted'), 'Mobile tab cue preserves mounted tab semantics');
+assert.ok(sheet.includes('aria-label="Character sheet sections"') && sheet.includes('keepMounted') && !sheet.includes('More sheet tabs'), 'Phone bottom navigation reuses the mounted Tabs instead of a separate More menu');
+assert.match(sheetStyles, /@media \(max-width: 767px\)[\s\S]*\.tabBar \{ order: 3;[^}]*safe-area-inset-bottom/, 'Phone section tabs sit at the bottom, clear of the home indicator');
+assert.ok(sheet.includes('<JournalRail') && sheet.includes('setRailView') && sheet.includes('styles.captureFab'), 'Notes stay reachable outside the Notes tab: desktop rail switch and compact capture sheet');
 assert.ok(!sheet.includes('styles.writingWrapper') && !sheet.includes('styles.notesBody'), 'Switching sections must not swap the application layout');
 const dock = readFileSync(new URL('../src/components/sheet/PlayDock.tsx', import.meta.url), 'utf8');
 const details = readFileSync(new URL('../src/components/sheet/CharacterDetails.tsx', import.meta.url), 'utf8');
@@ -40,4 +42,4 @@ assert.ok(!shell.includes('preview.aiStatus'));
 const aiPanel = readFileSync(new URL('../src/components/sheet/NotesAiPanel.tsx', import.meta.url), 'utf8');
 assert.ok(aiPanel.includes('AI suggestions are not verified facts. Check names and saved-source evidence before applying; exact quotes do not prove the interpretation.'), 'AI review warning must distinguish quote matches from verified interpretation');
 assert.doesNotMatch(aiPanel, /Model quality and live provider contract are UNTESTED|No real model call has been verified/, 'AI warning must not make unsupported call-history claims');
-console.log('✓ usability: pending labels, blank-first Home without duplicate CTA, explicit slot review/apply, mobile tab cue, visible entry kind, preview-only listing and neutral AI banner');
+console.log('✓ usability: pending labels, blank-first Home without duplicate CTA, explicit slot review/apply, phone bottom navigation, journal rail, visible entry kind, preview-only listing and neutral AI banner');
