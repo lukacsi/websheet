@@ -131,10 +131,13 @@ export async function loadSavedSource(
   ].join('\n');
 
   const entityIndex = buildEntityIndex(notes.entries);
-  const relevantEntities = selectRelevantEntities(
-    `${chunk.text}\n${contextMaterial}`,
-    entityIndex.entities,
-  ).slice(0, MAX_RELEVANT_ENTITIES);
+  // Mentioned entities first, then the rest of the Codex: a first name or title
+  // ("Mira", "the captain") never matches a stored full name, and an unknown
+  // known entity gets re-proposed as new.
+  const codex = entityIndex.entities.filter((entity) => entity.type !== 'session' && entity.id !== input.entryId);
+  const mentioned = selectRelevantEntities(`${chunk.text}\n${contextMaterial}`, codex);
+  const relevantEntities = [...mentioned, ...codex.filter((entity) => !mentioned.includes(entity))]
+    .slice(0, MAX_RELEVANT_ENTITIES);
 
   const analysisKey = await analysisCacheKey({
     content: chunk.text,

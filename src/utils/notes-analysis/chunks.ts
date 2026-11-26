@@ -41,11 +41,19 @@ interface Candidate {
 }
 
 const DEFAULT_CONTEXT_CHARS = 500;
-const AI_GROUPING_VERSION = 'ai-groups-v1';
-const AI_GROUP_MAX_CHARS = 1200;
+const AI_GROUPING_VERSION = 'ai-groups-v2';
+/** One extraction call per typical session log: fewer calls, no cross-call duplicates, better coreference. */
+const AI_GROUP_MAX_CHARS = 6000;
 
-function sameHeadingPath(left: string[], right: string[]): boolean {
-  return left.length === right.length && left.every((part, index) => part === right[index]);
+/** Text between two AI-grouped blocks may only be whitespace, headings or thematic breaks. */
+function structuralGap(gap: string): boolean {
+  return gap.split(/\r?\n/u).every((line) => !line.trim() || /^ {0,3}#{1,6}(?:\s|$)/u.test(line) || /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/u.test(line));
+}
+
+function commonPrefix(left: string[], right: string[]): string[] {
+  const prefix: string[] = [];
+  for (let index = 0; index < Math.min(left.length, right.length) && left[index] === right[index]; index++) prefix.push(left[index]);
+  return prefix;
 }
 
 function nodeText(node: Nodes): string {
@@ -63,8 +71,9 @@ function nodeText(node: Nodes): string {
   }
 }
 
+/** Keep only ancestors: pop every heading at the same or a deeper level (levels need not start at #). */
 function updateHeadings(headings: Heading[], text: string, depth: number) {
-  headings.splice(Math.max(0, depth - 1));
+  while (headings.length && headings[headings.length - 1].depth >= depth) headings.pop();
   headings.push({ depth, text });
 }
 
@@ -142,8 +151,9 @@ export async function chunkDocument(
 
 /**
  * AI extraction view over the same local blocks: greedily group adjacent blocks
- * that share a heading path, are separated only by original-source whitespace,
- * and stay within the fixed 1,200 UTF-16-unit group bound.
+ * separated only by whitespace, headings or thematic breaks, within the fixed
+ * 6,000 UTF-16-unit group bound, so a typical session log is one extraction call.
+ * The group's heading path is the path shared by its first and last block.
  *
  * ponytail: greedy repacking is O(n) but can churn cache keys when a neighbour
  * changes; add content-defined chunking only if measured churn justifies it.
@@ -164,8 +174,7 @@ export async function chunkAiDocument(
     while (last + 1 < candidates.length) {
       const next = candidates[last + 1];
       const first = candidates[index];
-      if (!sameHeadingPath(first.headingPath, next.headingPath)) break;
-      if (!/^\s*$/.test(source.slice(candidates[last].end, next.start))) break;
+      if (!structuralGap(source.slice(candidates[last].end, next.start))) break;
       if (next.end - first.start > AI_GROUP_MAX_CHARS) break;
       last += 1;
     }
@@ -196,7 +205,7 @@ export async function chunkAiDocument(
       id,
       text,
       fingerprint,
-      headingPath: candidates[group.firstIndex].headingPath,
+      headingPath: commonPrefix(candidates[group.firstIndex].headingPath, candidates[group.lastIndex].headingPath),
       contextBefore: contextBefore(candidates, group.firstIndex, contextChars),
       contextAfter: contextAfter(candidates, group.lastIndex, contextChars),
       start: group.start,

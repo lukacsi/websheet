@@ -147,10 +147,22 @@ if (RESERVATION_MICROS < EVAL_WORST_CASE_CONTEXT_MICROS) {
   throw new Error('Shared reservation must cover the evaluation worst case');
 }
 
-export const PROVIDER_TIMEOUT_MS = 60_000;
+/** At the observed 15-30 output tokens/s, a full 2,048-token answer needs well over 60 s. */
+export const PROVIDER_TIMEOUT_MS = 150_000;
+
+/**
+ * Provable upper bound for one admitted Qwen request: prompt tokens cannot exceed
+ * the serialized body's UTF-8 bytes (byte-level BPE, see docs/preview-ai.md) and
+ * completion is capped at MAX_TOKENS. Used to settle a dispatched call whose usage
+ * never arrived (timeout, dropped connection) instead of holding the full shared
+ * reservation forever.
+ */
+export function requestWorstCaseMicros(bodyBytes: number): number {
+  return Math.ceil((bodyBytes * INPUT_MICROS_PER_MILLION + MAX_TOKENS * OUTPUT_MICROS_PER_MILLION) / 1_000_000);
+}
 export const MAX_PROVIDER_RESPONSE_BYTES = 1_000_000;
 
-export const PROMPT_VERSION = 'websheet-preview-ai-prompt-v1';
+export const PROMPT_VERSION = 'websheet-preview-ai-prompt-v2';
 export const SCHEMA_VERSION = 'websheet-preview-ai-schema-v1';
 export const LEDGER_VERSION = 1;
 

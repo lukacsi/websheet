@@ -1,6 +1,7 @@
 import { previewAiProposalSetSchema } from '../../../src/types/preview-ai';
 import type {
   PreviewAiAcceptedDelta,
+  PreviewAiDroppedProposal,
   PreviewAiJob,
   PreviewAiProposalSet,
   PreviewAiUsage,
@@ -12,6 +13,7 @@ export type JobState = PreviewAiJob['state'];
 
 export interface CachedProposal {
   proposals: PreviewAiProposalSet;
+  dropped?: PreviewAiDroppedProposal[];
   usage: PreviewAiUsage;
 }
 
@@ -30,6 +32,7 @@ export interface InternalJob {
   cacheHit: boolean;
   accepted: boolean;
   proposals?: PreviewAiProposalSet;
+  dropped?: PreviewAiDroppedProposal[];
   usage?: PreviewAiUsage;
   error?: { code: string; message: string };
   acceptedDelta?: PreviewAiAcceptedDelta;

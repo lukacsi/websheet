@@ -18,6 +18,7 @@ import type {
 import {
   MONTHLY_CAP_MICROS,
   PROMPT_VERSION,
+  PROVIDER_TIMEOUT_MS,
   RESERVATION_MICROS,
   SCHEMA_VERSION,
   ledgerPolicyDigest,
@@ -70,7 +71,7 @@ export interface PreviewAiService {
   stop(): void;
 }
 
-const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_TIMEOUT_MS = PROVIDER_TIMEOUT_MS;
 const DEFAULT_MAX_PENDING = 8;
 const DEFAULT_RATE_MAX = 10;
 const DEFAULT_RATE_WINDOW_MS = 60_000;

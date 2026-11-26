@@ -6,6 +6,7 @@
 
 import { PreviewHttpError } from '../security';
 import type { PreviewAiProposalSet } from '../../../src/types/preview-ai';
+import { requestWorstCaseMicros } from './config';
 import { providerErrorMessage } from './errors';
 import { type BudgetLedger, LedgerError } from './ledger';
 import type { InternalJob } from './job-types';
@@ -26,7 +27,8 @@ import {
   type SavedSource,
   type SavedSourceVersions,
 } from './source';
-import { ProposalValidationError, validateProposalSet } from './validation';
+import { ProposalValidationError } from './validation';
+import { filterProposalSet, type DroppedProposal } from './proposal-filter';
 
 export interface JobExecutionOptions {
   key: string;
@@ -60,6 +62,24 @@ export class JobExecution {
     } catch (error) {
       if (error instanceof SourceError) return null;
       throw error;
+    }
+  }
+
+  /**
+   * A dispatched call returned no usage (timeout, dropped connection). The
+   * provider can still bill it, but never more than this request's provable
+   * bound, so settle at that bound instead of holding the shared reservation.
+   */
+  private async settleUnknown(job: InternalJob, bodyBytes: number): Promise<void> {
+    if (!job.reservationId) return;
+    try {
+      const bound = requestWorstCaseMicros(bodyBytes);
+      // Settling above the reservation would read as a provider overrun.
+      if (bound > this.options.ledger.status().reservationMicros) return;
+      await this.options.ledger.settle(job.reservationId, bound, false);
+    } catch (error) {
+      if (!(error instanceof LedgerError)) throw error;
+      // Fail closed: the reservation stays outstanding.
     }
   }
 
@@ -192,6 +212,7 @@ export class JobExecution {
         (callError instanceof ProviderCallError ? callError.usage : undefined);
       let overrun = false;
       if (usage) overrun = await this.settleUsage(job, usage);
+      else await this.settleUnknown(job, prepared.bytes);
       if (store.failedJob(job)) return;
       if (cancelled) {
         store.clearResult(job);
@@ -217,13 +238,14 @@ export class JobExecution {
       }
 
       let proposals: PreviewAiProposalSet;
+      let dropped: DroppedProposal[];
       try {
-        proposals = validateProposalSet(result.rawContent, {
+        ({ proposals, dropped } = filterProposalSet(result.rawContent, {
           chunkId: job.chunkId,
           chunkText: job.source.chunk.text,
           sourceEntryId: job.entryId,
           existingEntities: job.source.existingEntities,
-        });
+        }));
       } catch (error) {
         if (error instanceof ProposalValidationError) {
           store.fail(job, error.code, error.message);
@@ -240,13 +262,14 @@ export class JobExecution {
       }
       job.source = after;
       job.proposals = proposals;
+      job.dropped = dropped.length ? dropped : undefined;
       job.state = 'review';
       job.error = undefined;
       job.updatedAt = store.iso();
       if (job.usage) {
         store.cache.set(
           job.cacheKey,
-          { proposals, usage: job.usage },
+          { proposals, ...(dropped.length ? { dropped } : {}), usage: job.usage },
           { characterId: job.characterId, entryId: job.entryId },
         );
       }

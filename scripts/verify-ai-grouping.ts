@@ -77,31 +77,33 @@ async function main() {
     assert.equal(chunks[0].contextAfter, '');
   });
 
-  await check('heading paths are barriers, including repeated identical headings', async () => {
+  await check('headings and thematic breaks join a session into one group; its path is the shared prefix', async () => {
     const sections = await chunkAiDocument('## A\n\nOne.\n\n## B\n\nTwo.', scope());
-    assert.deepEqual(sections.map((chunk) => chunk.text), ['One.', 'Two.']);
-    assert.deepEqual(sections[0].headingPath, ['A']);
-    assert.notDeepEqual(sections[1].headingPath, sections[0].headingPath);
+    assert.deepEqual(sections.map((chunk) => chunk.text), ['One.\n\n## B\n\nTwo.'], 'the inner heading stays in the exact slice');
+    // Siblings at the same level share no heading.
+    assert.deepEqual(sections[0].headingPath, []);
+    // Levels need not start at #: a later ### replaces an earlier ###, it is not nested under it.
+    const nested = await chunkAiDocument(`## S\n\n### Recap\n\nOne.\n\n### Night\n\n${'x'.repeat(6100)}`, scope());
+    assert.deepEqual(nested.map((chunk) => chunk.headingPath), [['S', 'Recap'], ['S', 'Night']]);
 
     const repeated = await chunkAiDocument('# Root\n\n## A\n\nOne.\n\n## A\n\nTwo.', scope());
-    assert.equal(repeated.length, 2);
-    assert.deepEqual(repeated.map((chunk) => chunk.text), ['One.', 'Two.']);
-    assert.deepEqual(repeated[1].headingPath, repeated[0].headingPath);
+    assert.equal(repeated.length, 1);
+    assert.deepEqual(repeated[0].headingPath, ['Root', 'A']);
 
-    const nonWhiteGap = await chunkAiDocument('## A\n\nOne.\n\n---\n\nTwo.', scope());
-    assert.deepEqual(nonWhiteGap.map((chunk) => chunk.text), ['One.', 'Two.']);
-    assert.deepEqual(nonWhiteGap[1].headingPath, nonWhiteGap[0].headingPath);
+    const thematic = await chunkAiDocument('## A\n\nOne.\n\n---\n\nTwo.', scope());
+    assert.deepEqual(thematic.map((chunk) => chunk.text), ['One.\n\n---\n\nTwo.']);
+    assert.deepEqual(thematic[0].headingPath, ['A']);
+
+    // Anything else between blocks (here a link definition) is still a barrier.
+    const definition = await chunkAiDocument('One.\n\n[ref]: https://example.com\n\nTwo.', scope());
+    assert.deepEqual(definition.map((chunk) => chunk.text), ['One.', 'Two.']);
   });
 
   await check('ordered exactly-once coverage of eligible original blocks', async () => {
-    const source =
-      '## A\n\nOne.\n\nTwo.\n\n## B\n\nThree.\n\nFour.\n\n## A\n\nFive.';
+    const big = (label: string) => `${label} ${'w'.repeat(2400)}`;
+    const source = `## A\n\n${big('One.')}\n\n${big('Two.')}\n\n## B\n\n${big('Three.')}\n\nFour.\n\n## A\n\nFive.`;
     const chunks = await chunkAiDocument(source, scope());
-    assert.deepEqual(chunks.map((chunk) => chunk.text), [
-      'One.\n\nTwo.',
-      'Three.\n\nFour.',
-      'Five.',
-    ]);
+    assert.equal(chunks.length, 2, 'the 6,000-unit bound splits a long document');
     for (let index = 1; index < chunks.length; index += 1) {
       assert.ok(chunks[index - 1].end < chunks[index].start, 'groups stay ordered');
     }
@@ -139,26 +141,26 @@ async function main() {
     assert.equal(chunks[0].text.length, 'Árvíztűrő tükörfúrógép. 📜\n\nŐrült ödön 🧭.'.length);
   });
 
-  await check('1200-unit boundary combines and 1201 stays split', async () => {
-    const exact = `${'a'.repeat(598)}\n\n${'b'.repeat(600)}`;
+  await check('6000-unit boundary combines and 6001 stays split', async () => {
+    const exact = `${'a'.repeat(2998)}\n\n${'b'.repeat(3000)}`;
     const exactChunks = await chunkAiDocument(exact, scope());
     assert.equal(exactChunks.length, 1);
-    assert.equal(exactChunks[0].text.length, 1200);
-    assert.equal(exactChunks[0].end - exactChunks[0].start, 1200);
+    assert.equal(exactChunks[0].text.length, 6000);
+    assert.equal(exactChunks[0].end - exactChunks[0].start, 6000);
 
-    const over = `${'a'.repeat(598)}\n\n${'b'.repeat(601)}`;
+    const over = `${'a'.repeat(2998)}\n\n${'b'.repeat(3001)}`;
     const overChunks = await chunkAiDocument(over, scope());
     assert.equal(overChunks.length, 2);
-    assert.equal(overChunks[0].text, 'a'.repeat(598));
-    assert.equal(overChunks[1].text, 'b'.repeat(601));
+    assert.equal(overChunks[0].text, 'a'.repeat(2998));
+    assert.equal(overChunks[1].text, 'b'.repeat(3001));
   });
 
   await check('oversize indivisible blocks stay whole and never truncate', async () => {
-    const huge = 'x'.repeat(2000);
+    const huge = 'x'.repeat(7000);
     const chunks = await chunkAiDocument(huge, scope());
     assert.equal(chunks.length, 1);
     assert.equal(chunks[0].text, huge);
-    assert.equal(chunks[0].end - chunks[0].start, 2000);
+    assert.equal(chunks[0].end - chunks[0].start, 7000);
 
     const mixed = await chunkAiDocument(`${huge}\n\ntail.`, scope());
     assert.equal(mixed.length, 2);
@@ -167,7 +169,8 @@ async function main() {
   });
 
   await check('duplicate groups get distinct ids; stable groups survive offset shifts; scopes isolate', async () => {
-    const docA = 'Same.\n\n## B\n\nSame.';
+    // A link definition is a group barrier, so identical blocks stay separate groups.
+    const docA = 'Same.\n\n[b]: https://example.com/b\n\nSame.';
     const a = await chunkAiDocument(docA, scope());
     assert.equal(a.length, 2);
     assert.equal(a[0].text, 'Same.');
@@ -175,7 +178,7 @@ async function main() {
     assert.equal(a[0].fingerprint, a[1].fingerprint);
     assert.notEqual(a[0].id, a[1].id);
 
-    const docB = 'Prefix.\n\n## C\n\nSame.\n\n## B\n\nSame.';
+    const docB = 'Prefix.\n\n[c]: https://example.com/c\n\nSame.\n\n[b]: https://example.com/b\n\nSame.';
     const b = await chunkAiDocument(docB, scope());
     const bSame = b.filter((chunk) => chunk.text === 'Same.');
     assert.equal(bSame.length, 2);

@@ -113,18 +113,24 @@ alternate caller from validating one body and dispatching another.
   consistent token counts. The reconciled amount is the larger of the reported
   cost and the configured token counter, rounded up. Token-count-only responses
   (including ones carrying reasoning-token details) are ambiguous for
-  reasoning-inclusive billing and keep the full reservation. Missing/ambiguous
-  usage, timeouts, cancellations, network errors, and restarts likewise keep
-  the full reservation. If counts-only usage itself contradicts the configured
+  reasoning-inclusive billing and keep the full reservation. A dispatched call
+  that returns **no usage at all** (timeout, cancellation, dropped connection,
+  HTTP error) is settled at that request's provable bound instead: serialized
+  body bytes at the input price plus `max_tokens` at the output price (about
+  $0.001 for a session log), because prompt tokens cannot exceed the body's
+  UTF-8 bytes. If that bound would exceed the reservation, the reservation is
+  kept (fail closed). Before 2026-11-26 such calls kept the full $0.19 forever;
+  those older reservations are not rewritten. Restarts keep the full
+  reservation. If counts-only usage itself contradicts the configured
   bound (total tokens beyond context or configured counter cost above the
   reservation), AI is durably blocked for both paths and nothing is published while
   the reservation remains outstanding with `actualMicros` still unknown. There
   is no automatic refund and no browser-authoritative spend. Restarting or
   resetting the preview store never resets this ledger; budget state is durable
   and app-wide.
-- An otherwise empty `$1` cap fits five uncertain `$0.19` calls (`950_000`
-  micros); the sixth is refused. With `80_000` micros already reserved and no
-  settled spend, four new uncertain calls fit, not five.
+- An otherwise empty `$1` cap fits five concurrent `$0.19` reservations
+  (`950_000` micros); the sixth is refused. Calls settle when they finish, so in
+  normal serial use the cap is consumed by actual or bounded cost, not by holds.
 - Reconciled provider-reported usage above the reservation settles the higher
   amount, flags the ledger, and blocks further AI requests.
 - Outstanding unsettled reservations carry across restarts and UTC month
@@ -158,18 +164,33 @@ failure fails AI closed before dispatch.
   uses the untruncated heading path so context-only changes beyond the provider
   display bound and ambiguous `A > B` joins invalidate correctly.
   `analysisCacheKey` alone intentionally has no character scope.
-- AI extraction chunks use `chunkAiDocument`: adjacent Markdown blocks with the
-  same heading path, separated only by whitespace in the original source, are
-  greedily grouped up to 1,200 UTF-16 units. Oversize indivisible blocks stay
-  whole. Local graph/cache blocks remain fine-grained via `chunkDocument`.
+- AI extraction chunks use `chunkAiDocument`: adjacent Markdown blocks
+  separated only by whitespace, headings or thematic breaks are greedily
+  grouped up to 6,000 UTF-16 units, so a typical session log is one call. The
+  group's heading path is the prefix shared by its first and last block.
+  Oversize indivisible blocks stay whole. (Until 2026-11-26 groups stopped at
+  every heading and at 1,200 units: the model quoted neighbouring context it
+  was told not to quote, repeated entities across calls, and lost coreference.) Local graph/cache blocks remain fine-grained via `chunkDocument`.
 - Jobs are revalidated before dispatch, after the provider response, on poll,
   and on acceptance. Edits, relevant context/entity changes, entry deletion,
   character deletion, opt-out, or cancellation invalidate publication.
-- Provider proposals are strict-Zod validated: allowed entity types, length
-  limits, existing/temp reference integrity, no cross-character IDs, no
-  self-relations, no `contains`/hierarchy changes, no duplicate existing
-  names/aliases, and evidence quotes must be exact non-empty substrings of the
-  submitted saved chunk.
+- Provider proposals are checked **per item** (`proposal-filter.ts`): allowed
+  entity types, length limits, existing/temp reference integrity, no
+  cross-character IDs, no self-relations, no `contains`/hierarchy changes, no
+  duplicate existing names/aliases. An item that fails is dropped and reported
+  in `dropped` (kind, name or relation label, code); the rest stay reviewable.
+  A relation to a dropped entity is dropped too. Non-JSON or a non-object
+  answer still fails the whole job.
+- Evidence is located forgivingly (whitespace, curly/straight quotes, dashes,
+  Markdown markers, case, an ellipsis-joined fragment of at least three words)
+  and replaced by the **exact saved span**, so every published quote is still a
+  verbatim substring of the chunk. An item with no locatable quote is dropped.
+  Gold sets, benchmarks and grounded drafts keep the strict all-or-nothing
+  `validateProposalSet`.
+- Known entities sent to the model are the entities the chunk mentions first,
+  then the rest of the Codex (sessions excluded), up to 50, so first names and
+  titles ("Mira", "the captain") resolve to existing entries.
+- Provider timeout is 150 s (observed throughput is 15-30 output tokens/s).
 - A saved chunk over 100,000 UTF-16 characters or with an empty source is
   rejected before dispatch. Context is bounded by the shared chunk primitives.
 - Independently, the exact aggregate request must fit the 256,000-byte
@@ -312,6 +333,7 @@ type PreviewAiJob = {
       evidence: Array<{ chunkId: string; quote: string }>;
     }>;
   };
+  dropped?: Array<{ kind: 'entity'|'relation'; label: string; code: string }>;
 };
 ```
 

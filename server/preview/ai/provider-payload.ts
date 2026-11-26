@@ -11,7 +11,7 @@
 import { PREVIEW_AI_MODEL } from '../../../src/types/preview-ai';
 import type { NoteEntryType } from '../../../src/types/character';
 import { MAX_PROVIDER_INPUT_BYTES, MAX_TOKENS } from './config';
-import { PROPOSAL_RESPONSE_FORMAT, SYSTEM_PROMPT } from './provider-schema';
+import { COMPACT_PROPOSAL_RESPONSE_FORMAT, SYSTEM_PROMPT } from './provider-schema';
 
 declare const preparedRequestBrand: unique symbol;
 
@@ -83,7 +83,7 @@ export function buildProviderBody(source: ProviderPayloadSource): Record<string,
       { role: 'system', content: SYSTEM_PROMPT },
       { role: 'user', content: JSON.stringify(buildProviderPayload(source)) },
     ],
-    response_format: PROPOSAL_RESPONSE_FORMAT,
+    response_format: COMPACT_PROPOSAL_RESPONSE_FORMAT,
     max_tokens: MAX_TOKENS,
     n: 1,
     stream: false,

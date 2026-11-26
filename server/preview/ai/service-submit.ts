@@ -94,6 +94,7 @@ export class JobSubmitter {
           cached: true,
         },
         true,
+        cached.dropped,
       );
       store.addJob(job);
       return {

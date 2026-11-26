@@ -1060,9 +1060,11 @@ try {
 
   await check('changed context invalidates the scoped cache', async () => {
     const before = providerCalls;
-    // A heading barrier keeps the target paragraph its own group so only its
+    // AI groups span headings up to 6,000 chars, so two long filler paragraphs
+    // fill one group and push the target into its own group: only its
     // structured context changes (text/fingerprint stay identical).
-    const changedText = `## Session\n\nOpening context changed.\n\n### Barrier\n\n${TARGET_TEXT}`;
+    const filler = 'Opening context changed. '.repeat(120).slice(0, 2990);
+    const changedText = `## Session\n\n${filler}\n\n${filler}\n\n${TARGET_TEXT}`;
     setEntryDetail(FIXTURE_ID, changedText);
     const changedChunks = await chunkAiDocument(changedText, {
       characterId: FIXTURE_ID,
@@ -1144,7 +1146,15 @@ try {
     return waitForJob(main, FIXTURE_ID, String(body.job.id));
   }
 
-  await check('invalid JSON, schema, IDs, evidence and duplicate names fail closed', async () => {
+  function expectDropped(job: Record<string, unknown>, code: string, label: string): void {
+    assert.equal(job.state, 'review', `${label}: the answer is still reviewable`);
+    const proposals = job.proposals as { newEntities: unknown[]; relations: unknown[] };
+    assert.equal(proposals.newEntities.length + proposals.relations.length, 0, `${label}: the bad item is not published`);
+    const dropped = job.dropped as Array<{ code: string; label: string }>;
+    assert.deepEqual(dropped.map((item) => item.code), [code], `${label}: dropped with its reason`);
+  }
+
+  await check('invalid JSON fails closed; invalid items are dropped one by one and reported', async () => {
     const invalidJson = await failedJobFor('invalid-json', 'not-json', {
       envelope: successEnvelope('not-json'),
     });
@@ -1154,21 +1164,18 @@ try {
       'provider_invalid_content',
     );
 
-    const unknownRef = await failedJobFor('unknown-ref', {
+    const unknownRef = await failedJobFor('unknown-ref', (chunkId: string) => ({
       newEntities: [],
       relations: [
         {
           from: { ref: 'source' },
           to: { ref: 'existing', id: '99999999-9999-4999-8999-999999999999' },
           kind: 'ally',
-          evidence: evidenceOf('nc_placeholder'),
+          evidence: evidenceOf(chunkId),
         },
       ],
-    });
-    assert.equal(
-      (unknownRef.error as Record<string, unknown>).code,
-      'relation_unknown_existing',
-    );
+    }));
+    expectDropped(unknownRef, 'relation_unknown_endpoint', 'unknown existing id');
 
     const duplicateText = `duplicate-test ${TARGET_TEXT}`;
     const duplicateDetail = `## Session\n\n${duplicateText}`;
@@ -1188,39 +1195,33 @@ try {
       ],
       relations: [],
     });
-    assert.equal(
-      (duplicate.error as Record<string, unknown>).code,
-      'duplicate_existing_entity',
-    );
+    expectDropped(duplicate, 'duplicate_existing_entity', 'existing name');
 
-    const contains = await failedJobFor('contains-test', {
+    const contains = await failedJobFor('contains-test', (chunkId: string) => ({
       newEntities: [],
       relations: [
         {
           from: { ref: 'source' },
           to: { ref: 'existing', id: NPC_ID },
           kind: 'contains',
-          evidence: evidenceOf('nc_placeholder'),
+          evidence: evidenceOf(chunkId),
         },
       ],
-    });
-    assert.equal(
-      (contains.error as Record<string, unknown>).code,
-      'invalid_proposal_schema',
-    );
+    }));
+    expectDropped(contains, 'invalid_proposal_schema', 'contains is never proposable');
 
-    const self = await failedJobFor('self-test', {
+    const self = await failedJobFor('self-test', (chunkId: string) => ({
       newEntities: [],
       relations: [
         {
           from: { ref: 'source' },
           to: { ref: 'source' },
           kind: 'related',
-          evidence: evidenceOf('nc_placeholder'),
+          evidence: evidenceOf(chunkId),
         },
       ],
-    });
-    assert.equal((self.error as Record<string, unknown>).code, 'self_relation');
+    }));
+    expectDropped(self, 'self_relation', 'self relation');
 
     const badEvidence = await failedJobFor('evidence-test', (chunkId: string) => ({
       newEntities: [
@@ -1236,10 +1237,52 @@ try {
       ],
       relations: [],
     }));
-    assert.equal((badEvidence.error as Record<string, unknown>).code, 'evidence_not_exact');
+    expectDropped(badEvidence, 'evidence_not_exact', 'invented quote');
+
+    // One bad item no longer discards the good ones; a near-miss quote is
+    // located and replaced by the exact saved span; a relation to a dropped
+    // entity is dropped with it.
+    const mixed = await failedJobFor('mixed-test', (chunkId: string) => ({
+      newEntities: [
+        {
+          tempId: 'tmp_bell', type: 'loot', name: 'Tidesong Bell', aliases: [], detail: 'A bell.', tags: [],
+          evidence: [{ chunkId, quote: '\u201Cshe asked about the tidesong bell\u2026\u201D' }],
+        },
+        {
+          tempId: 'tmp_ghost', type: 'npc', name: 'Invented Ghost', aliases: [], detail: '', tags: [],
+          evidence: evidenceOf(chunkId, 'a ghost that is not there'),
+        },
+      ],
+      relations: [
+        { from: { ref: 'new', tempId: 'tmp_ghost' }, to: { ref: 'existing', id: NPC_ID }, kind: 'ally', evidence: evidenceOf(chunkId) },
+        { from: { ref: 'existing', id: NPC_ID }, to: { ref: 'new', tempId: 'tmp_bell' }, kind: 'related', evidence: evidenceOf(chunkId) },
+        { from: { ref: 'existing', id: NPC_ID }, to: { ref: 'new', tempId: 'tmp_bell' }, kind: 'related', evidence: evidenceOf(chunkId) },
+      ],
+    }));
+    assert.equal(mixed.state, 'review');
+    const mixedProposals = mixed.proposals as { newEntities: Array<{ name: string; evidence: Array<{ quote: string }> }>; relations: unknown[] };
+    assert.deepEqual(mixedProposals.newEntities.map((entity) => entity.name), ['Tidesong Bell']);
+    assert.equal(mixedProposals.newEntities[0].evidence[0].quote, 'She asked about the Tidesong Bell', 'exact saved span replaces the near-miss quote');
+    assert.equal(mixedProposals.relations.length, 1);
+    assert.deepEqual((mixed.dropped as Array<{ code: string }>).map((item) => item.code), ['evidence_not_exact', 'relation_unknown_endpoint', 'duplicate_relation']);
   });
 
-  await check('malformed envelope/usage retains the reservation; wrong model fails', async () => {
+  await check('compact answers (one quote string, no chunk id or tags) expand to the stored proposal shape', async () => {
+    const job = await failedJobFor('compact-test', {
+      newEntities: [{ tempId: 'tmp_bell', type: 'loot', name: 'Tidesong Bell', aliases: [], detail: 'A bell.', quote: 'the Tidesong Bell' }],
+      relations: [{ from: { ref: 'existing', id: NPC_ID }, to: { ref: 'new', tempId: 'tmp_bell' }, kind: 'related', quote: 'She asked about the Tidesong Bell' }],
+    });
+    assert.equal(job.state, 'review');
+    const proposals = job.proposals as { newEntities: Array<{ tags: string[]; evidence: Array<{ chunkId: string; quote: string }> }>; relations: Array<{ evidence: Array<{ chunkId: string }> }> };
+    assert.equal(proposals.newEntities.length, 1);
+    assert.deepEqual(proposals.newEntities[0].tags, []);
+    assert.equal(proposals.newEntities[0].evidence[0].quote, 'the Tidesong Bell');
+    assert.equal(proposals.newEntities[0].evidence[0].chunkId, job.chunkId, 'the server fills in the chunk id');
+    assert.equal(proposals.relations[0].evidence[0].chunkId, job.chunkId);
+    assert.equal(job.dropped, undefined);
+  });
+
+  await check('malformed envelope or wrong model fails the job', async () => {
     const noUsage = await failedJobFor('no-usage', validProposals('x'), {
       envelope: JSON.stringify({
         id: 'x',
@@ -1410,7 +1453,7 @@ try {
     installFixtures();
   });
 
-  await check('cancellation aborts publication and retains the reservation', async () => {
+  await check('cancellation aborts publication and settles the call at its request bound', async () => {
     installFixtures();
     const consent = await main.request('/api/preview/ai/consent', {
       method: 'POST',
@@ -1431,6 +1474,7 @@ try {
       body: successEnvelope(validProposals(cancelChunk.id)),
       gate,
     });
+    const before = (await (await main.request('/api/preview/ai/status', { cookie: main.cookie })).json()) as { budget: { reservedMicros: number; spentMicros: number } };
     const submitted = await submit(main, FIXTURE_ID, cancelChunk);
     const submittedBody = (await submitted.json()) as { job: Record<string, unknown> };
     await waitForProviderCalls(providerCalls + 1);
@@ -1446,8 +1490,12 @@ try {
     const status = await main.request('/api/preview/ai/status', {
       cookie: main.cookie,
     });
-    const statusBody = (await status.json()) as { budget: { reservedMicros: number } };
-    assert.ok(statusBody.budget.reservedMicros >= 190_000);
+    const statusBody = (await status.json()) as { budget: { reservedMicros: number; spentMicros: number } };
+    // The provider may still bill an aborted call, but never beyond this
+    // request's bound (prompt bytes + max_tokens), so no $0.19 hold remains.
+    assert.equal(statusBody.budget.reservedMicros, before.budget.reservedMicros, 'no reservation left outstanding');
+    const charged = statusBody.budget.spentMicros - before.budget.spentMicros;
+    assert.ok(charged > 0 && charged < 5_000, `charged at the request bound (${charged} micros)`);
   });
 
   await check('duplicate submissions coalesce while active', async () => {
@@ -1702,7 +1750,7 @@ try {
     await queued.stop();
   });
 
-  await check('timeouts and unknown usage keep reservations and exhaust the cap', async () => {
+  await check('timeouts and unknown usage settle at the request bound and leave the cap usable', async () => {
     resetProviderState();
     installFixtures();
     const budgeted = await harness({
@@ -1734,26 +1782,41 @@ try {
 
     resetProviderState();
     providerScenario = () => ({ status: 500, body: '{}' });
-    const second = await submit(budgeted, FIXTURE_ID, timeoutChunk);
-    assert.equal(second.status, 202);
-    const secondBody = (await second.json()) as { job: { id: string } };
-    const secondJob = await waitForJob(budgeted, FIXTURE_ID, secondBody.job.id);
-    assert.equal(secondJob.state, 'failed');
-    const third = await submit(budgeted, FIXTURE_ID, timeoutChunk);
-    assert.equal(third.status, 503);
-    const thirdBody = (await third.json()) as Record<string, unknown>;
-    assert.equal(thirdBody.code, 'ai_budget_exhausted');
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const next = await submit(budgeted, FIXTURE_ID, timeoutChunk);
+      assert.equal(next.status, 202, `attempt ${attempt + 2} is still admitted: earlier failures hold nothing`);
+      const nextBody = (await next.json()) as { job: { id: string } };
+      assert.equal((await waitForJob(budgeted, FIXTURE_ID, nextBody.job.id)).state, 'failed');
+    }
     const status = await budgeted.request('/api/preview/ai/status', {
       cookie: budgeted.cookie,
     });
     const statusBody = (await status.json()) as {
       status: string;
-      budget: { reservedMicros: number; remainingMicros: number };
+      budget: { reservedMicros: number; spentMicros: number; remainingMicros: number };
     };
-    assert.equal(statusBody.status, 'budget_exhausted');
-    assert.equal(statusBody.budget.reservedMicros, 80_000);
-    assert.equal(statusBody.budget.remainingMicros, 0);
+    assert.equal(statusBody.status, 'ready');
+    assert.equal(statusBody.budget.reservedMicros, 0);
+    assert.ok(statusBody.budget.spentMicros > 0 && statusBody.budget.spentMicros < 4 * 5_000, 'each failure is charged at its small request bound');
     await budgeted.stop();
+
+    // A bound that exceeds the configured reservation is never settled: the
+    // reservation stays outstanding (fail closed) and the cap is exhausted.
+    resetProviderState();
+    const tiny = await harness({ budget: { capMicros: 400, reservationMicros: 200 }, timeoutMs: 40 });
+    const tinyConsent = await tiny.request('/api/preview/ai/consent', { method: 'POST', cookie: tiny.cookie, body: { characterId: FIXTURE_ID, enabled: true } });
+    assert.equal(tinyConsent.status, 200);
+    providerScenario = () => ({ status: 500, body: '{}' });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const next = await submit(tiny, FIXTURE_ID, timeoutChunk);
+      assert.equal(next.status, 202);
+      const nextBody = (await next.json()) as { job: { id: string } };
+      await waitForJob(tiny, FIXTURE_ID, nextBody.job.id);
+    }
+    const exhausted = await submit(tiny, FIXTURE_ID, timeoutChunk);
+    assert.equal(exhausted.status, 503);
+    assert.equal(((await exhausted.json()) as Record<string, unknown>).code, 'ai_budget_exhausted');
+    await tiny.stop();
   });
 
   await check('trusted reported overrun settles, blocks future requests, and publishes nothing', async () => {

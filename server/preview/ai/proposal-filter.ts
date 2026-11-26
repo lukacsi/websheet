@@ -1,0 +1,223 @@
+/**
+ * Per-item proposal filtering for app jobs.
+ *
+ * `validateProposalSet` (strict, all-or-nothing) stays the contract for gold
+ * sets, benchmarks and grounded drafts. Live jobs instead keep every proposal
+ * that passes the same checks and report the rest as dropped, so one inexact
+ * quote or repeated relation no longer discards an otherwise useful answer.
+ *
+ * Evidence is located forgivingly (whitespace, quote marks, dashes, Markdown
+ * markers, case) and then replaced by the exact saved-source span, so every
+ * returned quote is still a verbatim substring of the chunk. Nothing here
+ * invents text: an item whose evidence cannot be located is dropped.
+ */
+
+import {
+  previewAiNewEntityProposalSchema,
+  previewAiRelationProposalSchema,
+  type PreviewAiEntityRef,
+  type PreviewAiProposalSet,
+} from '../../../src/types/preview-ai';
+import { normalizeEntityTerm } from '../../../src/utils/notes-analysis/entities';
+import { ProposalValidationError, type ProposalValidationContext } from './validation';
+
+export interface DroppedProposal {
+  kind: 'entity' | 'relation';
+  /** Entity name, or "from → kind → to" for relations; never note text beyond a name. */
+  label: string;
+  code: string;
+}
+
+export interface FilteredProposals {
+  proposals: PreviewAiProposalSet;
+  dropped: DroppedProposal[];
+}
+
+const SKIPPED = new Set(['*', '_', '`', '#', '>', '~']);
+const EQUIVALENT: Record<string, string> = {
+  '‘': "'", '’': "'", '‚': "'", '′': "'",
+  '“': '"', '”': '"', '„': '"', '″': '"',
+  '–': '-', '—': '-', '−': '-', ' ': ' ',
+};
+
+/** Lowercased, marker-free text with a map from each kept character back to its source index. */
+function fold(text: string): { folded: string; map: number[] } {
+  let folded = '';
+  const map: number[] = [];
+  let lastSpace = true;
+  const source = text.normalize('NFC');
+  for (let index = 0; index < source.length; index++) {
+    let char = source[index];
+    if (SKIPPED.has(char)) continue;
+    char = EQUIVALENT[char] ?? char;
+    if (/\s/u.test(char)) {
+      if (lastSpace) continue;
+      folded += ' ';
+      map.push(index);
+      lastSpace = true;
+      continue;
+    }
+    folded += char.toLocaleLowerCase();
+    map.push(index);
+    lastSpace = false;
+  }
+  return { folded: folded.trimEnd(), map };
+}
+
+function trimQuote(quote: string): string {
+  return quote
+    .normalize('NFC')
+    .trim()
+    .replace(/^(?:[-+*]\s+|\d+[.)]\s+)/u, '')
+    .replace(/^["'“‘]+|["'”’]+$/gu, '')
+    .trim();
+}
+
+/**
+ * The exact span of `chunkText` that `quote` refers to, or null. Exact
+ * substrings are returned unchanged; otherwise the folded forms are compared
+ * and the original characters are returned. With an ellipsis, the longest
+ * locatable fragment (at least three words) is used.
+ */
+export function locateQuote(chunkText: string, quote: string): string | null {
+  const direct = quote.trim();
+  if (direct && chunkText.includes(direct)) return direct;
+  const candidates = [trimQuote(quote), ...trimQuote(quote).split(/\s*(?:\.\.\.|…)\s*/u)]
+    .map((part) => part.replace(/[.,;:!?]+$/u, '').trim())
+    .filter((part, index) => part && (index === 0 || part.split(/\s+/u).length >= 3))
+    .sort((a, b) => b.length - a.length);
+  const source = fold(chunkText);
+  for (const candidate of candidates) {
+    const needle = fold(candidate).folded;
+    if (needle.length < 3) continue;
+    const at = source.folded.indexOf(needle);
+    if (at < 0) continue;
+    const start = source.map[at];
+    const end = source.map[at + needle.length - 1] + 1;
+    const span = chunkText.normalize('NFC').slice(start, end).trim();
+    if (span && chunkText.includes(span)) return span;
+  }
+  return null;
+}
+
+function locateEvidence(
+  evidence: { chunkId: string; quote: string }[],
+  context: ProposalValidationContext,
+): { chunkId: string; quote: string }[] | string {
+  const kept: { chunkId: string; quote: string }[] = [];
+  let reason = 'evidence_not_exact';
+  for (const item of evidence) {
+    if (item.chunkId !== context.chunkId) { reason = 'evidence_chunk_mismatch'; continue; }
+    if (!item.quote.trim()) { reason = 'evidence_empty'; continue; }
+    const quote = locateQuote(context.chunkText, item.quote);
+    if (quote && !kept.some((existing) => existing.quote === quote)) kept.push({ chunkId: item.chunkId, quote });
+  }
+  return kept.length ? kept : reason;
+}
+
+function surfacesOf(entities: ProposalValidationContext['existingEntities']): Map<string, string> {
+  const surfaces = new Map<string, string>();
+  for (const entity of entities) {
+    for (const surface of [entity.name, ...entity.aliases]) {
+      const normalized = normalizeEntityTerm(surface);
+      if (normalized && !surfaces.has(normalized)) surfaces.set(normalized, entity.id);
+    }
+  }
+  return surfaces;
+}
+
+/** Compact app answers carry one `quote` string and no tags; expand them to the stored shape. */
+function expandCompact(item: unknown, chunkId: string): unknown {
+  if (typeof item !== 'object' || item === null || Array.isArray(item)) return item;
+  const record = item as Record<string, unknown>;
+  if (record.evidence !== undefined || typeof record.quote !== 'string') return item;
+  const { quote, ...rest } = record;
+  return { ...rest, ...('name' in rest && !('tags' in rest) ? { tags: [] } : {}), evidence: [{ chunkId, quote }] };
+}
+
+export function filterProposalSet(raw: unknown, context: ProposalValidationContext): FilteredProposals {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new ProposalValidationError('invalid_proposal_schema', 'Provider proposals do not match the schema');
+  }
+  const record = raw as Record<string, unknown>;
+  const rawEntities = Array.isArray(record.newEntities) ? record.newEntities.map((item) => expandCompact(item, context.chunkId)) : [];
+  const rawRelations = Array.isArray(record.relations) ? record.relations.map((item) => expandCompact(item, context.chunkId)) : [];
+  if ((record.newEntities !== undefined && !Array.isArray(record.newEntities)) || (record.relations !== undefined && !Array.isArray(record.relations))) {
+    throw new ProposalValidationError('invalid_proposal_schema', 'Provider proposals do not match the schema');
+  }
+
+  const dropped: DroppedProposal[] = [];
+  const existingSurfaces = surfacesOf(context.existingEntities);
+  const existingIds = new Set(context.existingEntities.map((entity) => entity.id));
+  const nameByTemp = new Map<string, string>();
+  const proposedSurfaces = new Set<string>();
+  const newEntities: PreviewAiProposalSet['newEntities'] = [];
+
+  for (const item of rawEntities.slice(0, 8)) {
+    const parsed = previewAiNewEntityProposalSchema.safeParse(item);
+    const label = typeof (item as { name?: unknown })?.name === 'string' ? String((item as { name: string }).name).slice(0, 80) : 'Unnamed entity';
+    if (!parsed.success) { dropped.push({ kind: 'entity', label, code: 'invalid_proposal_schema' }); continue; }
+    const entity = parsed.data;
+    const name = entity.name.trim();
+    const aliases = [...new Set(entity.aliases.map((alias) => alias.trim()).filter(Boolean))]
+      .filter((alias) => normalizeEntityTerm(alias) !== normalizeEntityTerm(name));
+    if (!name) { dropped.push({ kind: 'entity', label, code: 'invalid_entity_name' }); continue; }
+    if (existingIds.has(entity.tempId) || nameByTemp.has(entity.tempId)) { dropped.push({ kind: 'entity', label: name, code: 'duplicate_temporary_id' }); continue; }
+    if (existingSurfaces.has(normalizeEntityTerm(name))) { dropped.push({ kind: 'entity', label: name, code: 'duplicate_existing_entity' }); continue; }
+    if (proposedSurfaces.has(normalizeEntityTerm(name))) { dropped.push({ kind: 'entity', label: name, code: 'duplicate_proposed_entity' }); continue; }
+    // An alias that is already someone else's name is dropped, not the entity.
+    const freeAliases = aliases.filter((alias) => {
+      const normalized = normalizeEntityTerm(alias);
+      return normalized && !existingSurfaces.has(normalized) && !proposedSurfaces.has(normalized);
+    });
+    const evidence = locateEvidence(entity.evidence, context);
+    if (typeof evidence === 'string') { dropped.push({ kind: 'entity', label: name, code: evidence }); continue; }
+    for (const surface of [name, ...freeAliases]) proposedSurfaces.add(normalizeEntityTerm(surface));
+    nameByTemp.set(entity.tempId, name);
+    newEntities.push({
+      ...entity,
+      name,
+      aliases: freeAliases,
+      detail: entity.detail.trim(),
+      tags: [...new Set(entity.tags.map((tag) => tag.trim()).filter(Boolean))],
+      evidence,
+    });
+  }
+  for (const item of rawEntities.slice(8)) {
+    const label = typeof (item as { name?: unknown })?.name === 'string' ? String((item as { name: string }).name).slice(0, 80) : 'Unnamed entity';
+    dropped.push({ kind: 'entity', label, code: 'too_many_entities' });
+  }
+
+  const nameOfRef = (ref: PreviewAiEntityRef | undefined): string => {
+    if (!ref) return '?';
+    if (ref.ref === 'source') return 'this entry';
+    if (ref.ref === 'new') return nameByTemp.get(ref.tempId) ?? ref.tempId;
+    return context.existingEntities.find((entity) => entity.id === ref.id)?.name ?? 'unknown entry';
+  };
+  const identity = (ref: PreviewAiEntityRef): string | null => {
+    if (ref.ref === 'source') return context.sourceEntryId === null ? null : `id:${context.sourceEntryId}`;
+    if (ref.ref === 'existing') return existingIds.has(ref.id) ? `id:${ref.id}` : null;
+    return nameByTemp.has(ref.tempId) ? `new:${ref.tempId}` : null;
+  };
+  const relations: PreviewAiProposalSet['relations'] = [];
+  const seen = new Set<string>();
+  for (const item of rawRelations.slice(0, 16)) {
+    const parsed = previewAiRelationProposalSchema.safeParse(item);
+    if (!parsed.success) { dropped.push({ kind: 'relation', label: 'Relation', code: 'invalid_proposal_schema' }); continue; }
+    const relation = parsed.data;
+    const label = `${nameOfRef(relation.from)} → ${relation.kind} → ${nameOfRef(relation.to)}`.slice(0, 160);
+    const from = identity(relation.from);
+    const to = identity(relation.to);
+    if (!from || !to) { dropped.push({ kind: 'relation', label, code: 'relation_unknown_endpoint' }); continue; }
+    if (from === to) { dropped.push({ kind: 'relation', label, code: 'self_relation' }); continue; }
+    const key = `${from}\u0000${to}\u0000${relation.kind}`;
+    if (seen.has(key)) { dropped.push({ kind: 'relation', label, code: 'duplicate_relation' }); continue; }
+    const evidence = locateEvidence(relation.evidence, context);
+    if (typeof evidence === 'string') { dropped.push({ kind: 'relation', label, code: evidence }); continue; }
+    seen.add(key);
+    relations.push({ ...relation, evidence });
+  }
+  for (let index = 16; index < rawRelations.length; index++) dropped.push({ kind: 'relation', label: 'Relation', code: 'too_many_relations' });
+
+  return { proposals: { newEntities, relations }, dropped };
+}

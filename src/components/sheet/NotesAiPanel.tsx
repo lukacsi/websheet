@@ -17,6 +17,17 @@ const jobLabels = {
   budget_blocked: 'Blocked by allowance', dismissed: 'Dismissed',
 } satisfies Record<PreviewAiJob['state'], string>;
 
+const droppedReasons: Record<string, string> = {
+  evidence_not_exact: 'quote not found in your notes', evidence_chunk_mismatch: 'quote not found in your notes', evidence_empty: 'no quote',
+  duplicate_existing_entity: 'already in your Codex', duplicate_proposed_entity: 'suggested twice', duplicate_relation: 'suggested twice',
+  relation_unknown_endpoint: 'pointed at something unknown', self_relation: 'pointed at itself', invalid_proposal_schema: 'malformed',
+  invalid_entity_name: 'no name', duplicate_temporary_id: 'malformed', too_many_entities: 'over the limit', too_many_relations: 'over the limit',
+};
+function droppedSummary(dropped: NonNullable<PreviewAiJob['dropped']>): string {
+  const reasons = [...new Set(dropped.map((item) => droppedReasons[item.code] ?? 'failed a check'))];
+  return `${dropped.length} ${dropped.length === 1 ? 'suggestion was' : 'suggestions were'} left out (${reasons.join(', ')}).`;
+}
+
 function referenceName(reference: PreviewAiEntityRef, entries: NoteEntry[], proposals: { tempId: string; name: string }[]): string {
   switch (reference.ref) {
     case 'source': return 'Source entry';
@@ -47,7 +58,8 @@ export function NotesAiPanel({ sheet, entryId, active, variant = 'entry' }: { sh
     <Stack gap="sm">{jobs.map((job) => <details className={styles.job} key={job.id} open={job.state === 'review' && !job.accepted}>
       <summary className={styles.summary}>{jobLabels[job.state]}{job.accepted ? ' · opened for review' : ''}{job.cacheHit ? ' · reused result' : ''}</summary>
       {job.error && <Text role="alert" c="red.3" size="sm">{job.error.code}: {job.error.message}</Text>}
-      {job.state === 'review' && !job.error && job.proposals && !job.proposals.newEntities.length && !job.proposals.relations.length && <Text size="sm">Analysis completed. No additions suggested for this saved text.</Text>}
+      {job.state === 'review' && !job.error && job.proposals && !job.proposals.newEntities.length && !job.proposals.relations.length && <Text size="sm">{job.dropped?.length ? 'Analysis completed, but no suggestion passed the checks.' : 'Analysis completed. No additions suggested for this saved text.'}</Text>}
+      {job.state === 'review' && !!job.dropped?.length && <Text size="xs" c="ash.4" mt={4}>{droppedSummary(job.dropped)}</Text>}
       {job.proposals && <Stack gap="xs">
         {job.proposals.newEntities.map((entity) => <div className={styles.proposal} key={entity.tempId}><Text fw={600}>{entity.name}</Text><Text size="xs" c="gold.2">{NOTE_TYPE_CONFIG[entity.type].label}</Text><Text size="sm">{entity.detail}</Text>{entity.evidence.length > 0 && <Text size="xs" c="ash.3" mt="xs">Exact saved-source quotes</Text>}{entity.evidence.map((evidence, index) => <blockquote className={styles.quote} key={index}>{evidence.quote}</blockquote>)}</div>)}
         {job.proposals.relations.map((relation, index) => <div className={styles.proposal} key={index}><Text size="sm">{referenceName(relation.from, sheet.character.notes.entries, job.proposals?.newEntities ?? [])} → {relation.kind.replaceAll('_', ' ')} → {referenceName(relation.to, sheet.character.notes.entries, job.proposals?.newEntities ?? [])}</Text>{relation.evidence.length > 0 && <Text size="xs" c="ash.3" mt="xs">Exact saved-source quotes</Text>}{relation.evidence.map((evidence, i) => <blockquote className={styles.quote} key={i}>{evidence.quote}</blockquote>)}</div>)}

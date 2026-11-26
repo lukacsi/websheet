@@ -21,6 +21,7 @@ export const aiJobSchema = z.object({
   state: z.enum(['queued', 'running', 'review', 'failed', 'cancelled', 'stale', 'budget_blocked', 'dismissed']),
   createdAt: z.string(), updatedAt: z.string(), cacheHit: z.boolean(), accepted: z.boolean(), queuePosition: integer.optional(),
   error: errorSchema.optional(), proposals: previewAiProposalSetSchema.optional(),
+  dropped: z.array(z.object({ kind: z.enum(['entity', 'relation']), label: z.string().max(200), code: z.string().max(64) })).max(64).optional(),
   usage: z.object({ promptTokens: integer, completionTokens: integer, totalTokens: integer, costMicros: integer, reconciled: z.boolean(), reportedOverrun: z.boolean(), cached: z.boolean() }).optional(),
 });
 const noteSchema = z.object({

@@ -5,7 +5,7 @@
 
 import { PreviewHttpError } from '../security';
 import { AnalysisCache } from '../../../src/utils/notes-analysis/cache';
-import type { PreviewAiJob, PreviewAiProposalSet, PreviewAiUsage } from '../../../src/types/preview-ai';
+import type { PreviewAiDroppedProposal, PreviewAiJob, PreviewAiProposalSet, PreviewAiUsage } from '../../../src/types/preview-ai';
 import { isCachedProposal, type CachedProposal, type InternalJob } from './job-types';
 import type { SavedSource } from './source';
 
@@ -70,6 +70,7 @@ export class JobStore {
 
   clearResult(job: InternalJob): void {
     job.proposals = undefined;
+    job.dropped = undefined;
     job.usage = undefined;
     job.prepared = undefined;
   }
@@ -118,6 +119,9 @@ export class JobStore {
       ...(job.proposals && (job.state === 'review' || job.accepted)
         ? { proposals: structuredClone(job.proposals) }
         : {}),
+      ...(job.dropped?.length && (job.state === 'review' || job.accepted)
+        ? { dropped: job.dropped.map((item) => ({ ...item })) }
+        : {}),
     };
   }
 
@@ -150,6 +154,7 @@ export class JobStore {
     proposals: PreviewAiProposalSet,
     usage: PreviewAiUsage,
     cacheHit: boolean,
+    dropped?: PreviewAiDroppedProposal[],
   ): InternalJob {
     const timestamp = this.iso();
     return {
@@ -166,6 +171,7 @@ export class JobStore {
       cacheHit,
       accepted: false,
       proposals,
+      ...(dropped?.length ? { dropped } : {}),
       usage,
     };
   }

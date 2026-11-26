@@ -198,6 +198,15 @@ export interface PreviewAiJob {
   error?: PreviewAiError;
   usage?: PreviewAiUsage;
   proposals?: PreviewAiProposalSet;
+  /** Proposals left out because they failed a per-item check (inexact quote, unknown reference, duplicate…). */
+  dropped?: PreviewAiDroppedProposal[];
+}
+
+export interface PreviewAiDroppedProposal {
+  kind: 'entity' | 'relation';
+  /** Entity name, or "from → kind → to"; never longer note text. */
+  label: string;
+  code: string;
 }
 
 export type PreviewAiStatusKind =
