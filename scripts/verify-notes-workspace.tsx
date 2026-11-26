@@ -9,7 +9,8 @@ import { nameCandidates, readIgnored, visibleCandidates, writeIgnored } from '..
 import { codexBacklinks, codexStats, notesSectionOf, sessionAppearances, sortCodex } from '../src/utils/notes-codex';
 import { constellation, starPositions } from '../src/utils/notes-constellation';
 import { NotesMarkdown } from '../src/components/sheet/NotesMarkdown';
-import type { PreviewAiAcceptedDelta } from '../src/types/preview-ai';
+import type { PreviewAiAcceptedDelta, PreviewAiJob } from '../src/types/preview-ai';
+import { combineDeltas, newestPerPart, reviewSources, sessionReviewJobs } from '../src/utils/notes-ai-review';
 import type { CharacterNotes } from '../src/types/character';
 
 let count = 0;
@@ -118,6 +119,44 @@ check('review merge appends chosen facts to existing entries without replacing p
   assert.deepEqual(mergeReviewedDelta(result, withUpdate, new Set(), new Map(), '2026-12-01T00:00:00.000Z'), result, 'applying again adds nothing');
   const blank = { ...notes, entries: notes.entries.map((entry) => entry.id === npc.id ? { ...entry, detail: '' } : entry) };
   assert.equal(mergeReviewedDelta(blank, withUpdate, new Set(), new Map()).entries.find((entry) => entry.id === npc.id)!.detail, 'She now distrusts the Keeper.');
+});
+check('session review takes each current part\'s newest reviewable job, in note order', () => {
+  const aiJob = (id: string, chunkId: string, createdAt: string, state: PreviewAiJob['state'] = 'review', round?: number): PreviewAiJob => ({ id, characterId: 'character1', entryId: session.id, chunkId, state, createdAt, updatedAt: createdAt, cacheHit: false, accepted: false, ...(round ? { round } : {}) });
+  const jobs = [
+    aiJob('b-old', 'chunkB', '2026-11-26T10:00:00Z'),
+    aiJob('b-new', 'chunkB', '2026-11-26T11:00:00Z'),
+    aiJob('a', 'chunkA', '2026-11-26T10:30:00Z'),
+    aiJob('a-more', 'chunkA', '2026-11-26T10:31:00Z', 'review', 1),
+    aiJob('c-failed', 'chunkC', '2026-11-26T10:00:00Z', 'failed'),
+    aiJob('gone', 'chunkOld', '2026-11-26T09:00:00Z'),
+    { ...aiJob('other', 'chunkA', '2026-11-26T12:00:00Z'), entryId: 'other-entry' },
+  ];
+  assert.deepEqual(sessionReviewJobs(jobs, session.id, ['chunkA', 'chunkB', 'chunkC']).map((job) => job.id), ['a', 'a-more', 'b-new']);
+  assert.deepEqual(newestPerPart(jobs, session.id).map((job) => job.id).sort(), ['a', 'a-more', 'b-new', 'c-failed', 'gone']);
+  const running = aiJob('b-running', 'chunkB', '2026-11-26T09:30:00Z', 'running');
+  assert.ok(newestPerPart([...jobs, running], session.id).includes(running), 'an older job still running stays visible');
+});
+check('combined review folds repeated cards, remaps their links and keeps every part\'s source', () => {
+  const vault = newNote('location', 'Lantern Vault');
+  const vaultAgain = { ...newNote('location', 'The Vault'), aliases: ['Lantern Vault'] };
+  const heron = newNote('loot', 'Gray Heron');
+  const vaultThird = newNote('location', 'The Vault');
+  const part = (id: string, chunkId: string, newEntries: PreviewAiAcceptedDelta['newEntries'], extra: Partial<PreviewAiAcceptedDelta> = {}): { jobId: string; delta: PreviewAiAcceptedDelta } => ({ jobId: id, delta: { acceptedJobId: id, characterId: 'character1', source: { entryId: session.id, chunkId, fingerprint: `f-${chunkId}` }, newEntries, links: [], tempIdMap: Object.fromEntries(newEntries.map((entry, index) => [`tmp_${index}`, entry.id])), ...extra } });
+  const fact = { entryId: npc.id, fact: 'She fears the cult.', quote: 'fears' };
+  const combined = combineDeltas([
+    part('j1', 'chunkA', [vault], { updates: [fact] }),
+    part('j2', 'chunkB', [vaultAgain, heron], { links: [{ sourceId: session.id, targetId: vaultAgain.id, kind: 'visited' }, { sourceId: heron.id, targetId: vaultAgain.id, kind: 'related' }], updates: [{ ...fact, fact: 'she fears  the cult.' }, { entryId: npc.id, fact: 'She owns a boat.', quote: 'boat' }] }),
+    part('j3', 'chunkC', [vaultThird]),
+  ]);
+  assert.deepEqual(combined.newEntries.map((entry) => entry.name), ['Lantern Vault', 'Gray Heron'], 'a card proposed again (by alias, or by a folded card\'s other name) is folded into the first');
+  assert.deepEqual(combined.links, [{ sourceId: session.id, targetId: vault.id, kind: 'visited' }, { sourceId: heron.id, targetId: vault.id, kind: 'related' }], 'links follow the folded card');
+  assert.deepEqual(combined.updates?.map((update) => update.fact), ['She fears the cult.', 'She owns a boat.']);
+  assert.deepEqual(reviewSources(combined).map((source) => source.chunkId), ['chunkA', 'chunkB', 'chunkC']);
+  assert.equal(combined.acceptedJobId, 'j1+j2+j3');
+  const merged = mergeReviewedDelta(notes, combined, new Set(combined.newEntries.map((entry) => entry.id)), new Map(), '2026-11-26T00:00:00.000Z');
+  assert.equal(merged.entries.length, notes.entries.length + 2);
+  assert.ok(merged.entries.find((entry) => entry.id === npc.id)!.detail.endsWith('She fears the cult.\n\nShe owns a boat.'));
+  assert.throws(() => combineDeltas([part('j1', 'chunkA', []), { jobId: 'x', delta: { ...part('x', 'chunkB', []).delta, source: { entryId: 'elsewhere', chunkId: 'c', fingerprint: 'f' } } }]), /different notes/);
 });
 check('source guard rejects unsaved source / deleted source / context change', () => {
   assert.equal(sourceIsSaved(notes, notes, session.id), true);

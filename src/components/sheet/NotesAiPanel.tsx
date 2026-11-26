@@ -5,6 +5,7 @@ import { useNotesAi } from '@/hooks/useNotesAi';
 import type { NoteEntry } from '@/types/character';
 import type { PreviewAiAcceptedDelta, PreviewAiEntityRef, PreviewAiJob, PreviewAiStatus } from '@/types/preview-ai';
 import { entityAliases, normalizeEntityTerm } from '@/utils/notes-analysis';
+import { newestPerPart } from '@/utils/notes-ai-review';
 import { ALL_NOTE_TYPES, NOTE_TYPE_CONFIG } from './notes-types';
 import styles from './NotesAiPanel.module.css';
 
@@ -40,7 +41,11 @@ function referenceName(reference: PreviewAiEntityRef, entries: NoteEntry[], prop
 export function NotesAiPanel({ sheet, entryId, active, variant = 'entry' }: { sheet: ReturnType<typeof useCharacterSheet>; entryId: string | null; active: boolean; variant?: 'entry' | 'session' }) {
   const ai = useNotesAi(sheet, entryId, active);
   const reviewTrigger = useRef<HTMLButtonElement>(null);
-  const jobs = ai.jobs.filter((job) => job.entryId === entryId);
+  const jobs = newestPerPart(ai.jobs, entryId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const reviewable = jobs.filter((job) => job.state === 'review');
+  const failedParts = jobs.filter((job) => job.state === 'failed').length;
+  const cardCount = reviewable.reduce((sum, job) => sum + (job.proposals?.newEntities.length ?? 0), 0);
+  const factCount = reviewable.reduce((sum, job) => sum + (job.proposals?.updates?.length ?? 0), 0);
   return <section aria-label="AI suggestions" className={styles.panel}>
     <Group gap="xs" justify="space-between"><Text component="h3" className={styles.heading}>AI suggestions</Text><Badge variant="light">{ai.status?.status === 'not_configured' ? 'Off' : ai.status?.characterConsent ? 'Opted in' : 'Off'}</Badge></Group>
     <Text size="sm" c="ash.3" mt="xs">{!ai.preview ? 'AI is available only in the isolated preview.' : !sheet.savedId ? 'Create this character before enabling AI.' : ai.status?.status === 'not_configured' ? 'Not configured — AI is off. Writing, saving and automatic name links work without it. No browser key is needed.' : 'Optional extraction from saved chunks. Suggestions are evidence-backed, not canonical facts. Review every addition.'}</Text>
@@ -57,6 +62,11 @@ export function NotesAiPanel({ sheet, entryId, active, variant = 'entry' }: { sh
     {ai.preview && sheet.savedId && <Button variant="subtle" onClick={ai.refresh} disabled={ai.busy}>Refresh AI status</Button>}
     <Text size="sm" c="ash.3" className={styles.warning}>AI suggestions are not verified facts. Check names and saved-source evidence before applying; exact quotes do not prove the interpretation.</Text>
     {!jobs.length && ai.status?.configured && !ai.error && <Text size="sm" c="ash.3">{variant === 'session' ? 'No AI suggestions for this session yet.' : 'No analysis results for this entry yet.'}</Text>}
+    {(reviewable.length > 1 || (reviewable.length && failedParts)) && <div className={styles.proposal} role="status">
+      <Text fw={600}>{variant === 'session' ? 'This session' : 'This entry'}: {cardCount} new {cardCount === 1 ? 'card' : 'cards'}{factCount ? ` · ${factCount} new ${factCount === 1 ? 'fact' : 'facts'} for existing entries` : ''}</Text>
+      <Text size="xs" c="ash.3">From {reviewable.length} analyzed {reviewable.length === 1 ? 'part' : 'parts'}{failedParts ? ` · ${failedParts} ${failedParts === 1 ? 'part' : 'parts'} failed; analyze again to retry` : ''}. Repeated cards are merged.</Text>
+      {reviewable.length > 1 && <Button mt="xs" disabled={ai.busy || sheet.saveStatus.state !== 'saved'} onClick={(event) => { reviewTrigger.current = event.currentTarget; ai.acceptAll(); }}>Review all suggestions</Button>}
+    </div>}
     <Stack gap="sm">{jobs.map((job) => <details className={styles.job} key={job.id} open={job.state === 'review' && !job.accepted}>
       <summary className={styles.summary}>{jobLabels[job.state]}{job.accepted ? ' · opened for review' : ''}{job.cacheHit ? ' · reused result' : ''}</summary>
       {job.error && <Text role="alert" c="red.3" size="sm">{job.error.code}: {job.error.message}</Text>}

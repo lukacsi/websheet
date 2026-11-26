@@ -4,6 +4,21 @@ import type { PreviewAiJob } from '../types/preview-ai';
 // hits, by 6.1 s (100 ms margin); the server remains authoritative across clients.
 const ATTEMPT_INTERVAL_MS = 6100;
 const POLL_MS = 2000;
+/**
+ * A part that failed for a provider- or content-side reason (busy, timeout,
+ * unusable answer): the remaining parts are still worth sending. Anything else
+ * (allowance, accounting, overrun, stale source, cancellation) stops the batch.
+ */
+export const PART_FAILURE_CODES: ReadonlySet<string> = new Set([
+  'provider_timeout', 'provider_rate_limited', 'provider_unreachable', 'provider_http_error',
+  'provider_invalid_content', 'provider_empty_content', 'provider_truncated', 'provider_invalid_envelope',
+  'invalid_proposal_schema', 'ai_source_too_large',
+]);
+/**
+ * A second failed part in one batch stops it: the provider is unreliable for
+ * now, and a timeout is still billed up to its request bound.
+ */
+const MAX_PART_FAILURES = 2;
 export const createSubmissionLane = () => ({ running: false, uncertain: false, lastAttempt: Number.NEGATIVE_INFINITY, pending: null as PreviewAiJob | null });
 type SubmissionLane = ReturnType<typeof createSubmissionLane>;
 export function waitForSubmission(ms: number, signal: AbortSignal): Promise<void> {
@@ -41,12 +56,19 @@ export async function submitSerially<T>(lane: SubmissionLane, items: Iterable<T>
     options.signal.throwIfAborted();
     if (!options.current()) throw new Error('AI submission stopped: source or scope changed.');
   };
+  const failedParts: PreviewAiJob[] = [];
+  const failureSummary = () => [...new Set(failedParts.map((part) => part.error!.code))].join(', ');
   async function complete(): Promise<PreviewAiJob | null> {
     while (lane.pending) {
       guard();
       if (lane.pending.state !== 'queued' && lane.pending.state !== 'running') {
         const terminal = lane.pending;
         lane.pending = null;
+        if (terminal.state === 'failed' && terminal.error && PART_FAILURE_CODES.has(terminal.error.code)) {
+          failedParts.push(terminal);
+          if (failedParts.length < MAX_PART_FAILURES) return null;
+          throw new Error(`${failedParts.length} parts of this note could not be analyzed (${failureSummary()}), so the remaining parts were not sent. Analyze again later to retry.`);
+        }
         if (terminal.state !== 'review') throw new Error(terminal.error ? `${terminal.error.code}: ${terminal.error.message}` : `AI job ${terminal.state}; remaining submissions stopped.`);
         return terminal;
       }
@@ -79,5 +101,6 @@ export async function submitSerially<T>(lane: SubmissionLane, items: Iterable<T>
         await attempt(() => options.submitMore!(item, previous));
       }
     }
+    if (failedParts.length) throw new Error(`One part of this note could not be analyzed (${failureSummary()}); the rest finished. Analyze again to retry.`);
   } finally { lane.running = false; }
 }

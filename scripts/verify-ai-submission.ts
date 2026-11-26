@@ -135,6 +135,26 @@ await check('every unsuccessful terminal state stops the batch without retries',
     await assert.rejects(submitSerially(f.lane, [1, 2], f.options));
     assert.equal(f.attempts.length, 1);
   }
+  for (const code of ['accounting_error', 'provider_overrun', 'provider_unauthorized', 'internal_error']) {
+    const f = fixture();
+    f.options.poll = async () => ({ ...job('failed'), error: { code, message: 'x' } });
+    await assert.rejects(submitSerially(f.lane, [1, 2], f.options));
+    assert.equal(f.attempts.length, 1, `${code} stops the batch`);
+  }
+});
+await check('a part the provider could not answer is skipped, the rest still run, and the batch reports it', async () => {
+  const f = fixture();
+  let polls = 0;
+  const failing = new Set([2]);
+  f.options.poll = async () => { polls++; return failing.has(polls) ? { ...job('failed'), error: { code: 'provider_rate_limited', message: 'busy' } } : job('review'); };
+  await assert.rejects(submitSerially(f.lane, [1, 2, 3, 4], f.options), /One part of this note could not be analyzed \(provider_rate_limited\)/);
+  assert.equal(f.attempts.length, 4, 'parts after the failed one are still sent, none twice');
+  assert.equal(f.lane.uncertain, false, 'a reported failure is not an uncertain POST');
+  const flaky = fixture();
+  let flakyPolls = 0;
+  flaky.options.poll = async () => (++flakyPolls % 2 ? { ...job('failed'), error: { code: 'provider_timeout', message: 'slow' } } : job('review'));
+  await assert.rejects(submitSerially(flaky.lane, [1, 2, 3, 4, 5], flaky.options), /2 parts of this note could not be analyzed \(provider_timeout\), so the remaining parts were not sent/);
+  assert.equal(flaky.attempts.length, 3, 'a second failed part stops the batch even after a success in between');
 });
 await check('overlapping manual/automatic batches cannot dispatch or publish stale results', async () => {
   const f = fixture();
