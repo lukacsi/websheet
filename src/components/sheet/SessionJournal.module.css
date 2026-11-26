@@ -3,6 +3,7 @@
 .pages button, .textAction, .refRow, .history button, .draftCue { border:0; background:none; color:inherit; cursor:pointer; font:inherit; }
 .pages button { border-bottom:2px solid transparent; padding:.45rem .8rem; color:var(--mantine-color-ash-4); font-weight:600; }
 .pages button[aria-current] { border-color:var(--mantine-color-gold-4); color:var(--mantine-color-ash-0); }
+.toolCrumb { padding:.45rem .6rem; color:var(--mantine-color-ash-3); font-size:var(--mantine-font-size-sm); border-inline-start:1px solid var(--journal-rule); }
 .overview { width:100%; max-width:76rem; margin:auto; padding:clamp(.5rem,2vw,1.75rem) clamp(.15rem,2vw,1.8rem) 2rem; }
 .masthead { margin-bottom:clamp(.9rem,2vw,1.6rem); }
 .kicker,.bookmarkLabel { color:var(--mantine-color-gold-3); font-size:.86rem; font-weight:600; }

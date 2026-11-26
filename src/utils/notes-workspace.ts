@@ -12,7 +12,7 @@ export const workspaceViewSchema = z.object({
   search: z.string().default(''),
   filter: z.string().default('all'),
   outline: z.boolean().default(false),
-  page: z.enum(['overview', 'journal', 'library', 'outline', 'constellation']).optional(),
+  page: z.enum(['overview', 'journal', 'library', 'codex', 'entry', 'outline', 'constellation']).optional(),
   filters: z.array(z.string()).optional(),
   outlinePath: z.string().nullable().default(null),
   outlineScroll: z.number().nonnegative().default(0),
@@ -23,7 +23,11 @@ export const workspaceViewSchema = z.object({
   capture: z.string().default(''),
   standalone: z.boolean().default(false),
   positions: z.record(z.string(), positionSchema).default({}),
-}).transform((view) => ({ ...view, page: view.page ?? (view.outline ? 'outline' : 'journal'), filters: view.filters ?? (view.filter === 'all' ? [] : [view.filter]) }));
+}).transform((view) => {
+  // 'library' (All notes) became the Codex; stored views keep working.
+  const page = view.page === 'library' ? 'codex' : view.page ?? (view.outline ? 'outline' : 'journal');
+  return { ...view, page, filters: view.filters ?? (view.filter === 'all' ? [] : [view.filter]) };
+});
 export type WorkspaceView = z.infer<typeof workspaceViewSchema>;
 export const defaultWorkspaceView = () => workspaceViewSchema.parse({});
 

@@ -51,7 +51,10 @@ All colors come from the Mantine tuples in `src/theme/index.ts`; components use 
 - The selected section and the two desktop sidebars scroll independently. Notes retains its native editor/reading panes.
 - Narrow sheets and Notes expose the same character controls through the Character drawer. Casting and pins stay in the play dock.
 - Save/Create remains visible. Rests, inspiration, quick lookup, export and identity editing live under the consistently named Sheet actions control.
-- Notes has one toolbar, a restrained entry index and a generous writing surface. On phones, its index is a disclosure and controls wrap deliberately rather than shrink the title to nothing.
+- Notes has two sections: **Journal** (session logs: home with the current session and history, plus the writing desk) and **Codex** (every non-session entry). Outline, Constellation and the General scratchpad live under **Notebook tools**; the section nav stays on Journal · Codex.
+- The Codex index groups cards by kind, with search and kind chips; the Quests chip is a two-column Open / Done board. Each card shows how many sessions name it and when it was last seen.
+- Codex entries open a read-first entry page: what you wrote (names link), **In the journal** (each session that names the entry, newest first, with the lines that mention it) and connections. **Edit** goes to the writing desk, which offers a way back to the entry page. Sessions always open at the writing desk.
+- Notes has one toolbar and a generous writing surface. On phones, controls wrap deliberately rather than shrink the title to nothing, and the Codex kind chips scroll sideways.
 - Fresh journals open in Write mode with Context closed; previously saved mode/context preferences are preserved.
 - Writing focus is an explicit temporary view: it collapses secondary sheet/journal chrome, retains Save/Create and a visible Exit, and never rewrites saved mode/context or unfinished capture.
 

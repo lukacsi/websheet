@@ -1,0 +1,76 @@
+.codex, .entryPage { width: 100%; max-width: 76rem; margin-inline: auto; padding: clamp(.5rem, 2vw, 1.5rem) clamp(.15rem, 2vw, 1.5rem) 2rem; display: flex; flex-direction: column; gap: var(--mantine-spacing-lg); min-width: 0; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--mantine-spacing-md); flex-wrap: wrap; }
+.kicker { color: var(--mantine-color-gold-3); font-size: var(--mantine-font-size-sm); font-weight: 600; }
+.head h2 { margin: .15rem 0 0; font: 650 clamp(1.6rem, 2.6vw, 2.25rem)/1.15 var(--mantine-font-family-headings); color: var(--mantine-color-ash-0); }
+.muted { margin: 0; color: var(--mantine-color-ash-4); font-size: var(--mantine-font-size-sm); }
+
+.toolbar { display: flex; flex-direction: column; gap: var(--mantine-spacing-sm); }
+.search { max-width: 28rem; }
+.kinds { display: flex; flex-wrap: wrap; gap: .375rem; }
+.kinds button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; padding: 0 .75rem; border: 1px solid var(--journal-rule); border-radius: 999px; background: none; color: var(--mantine-color-ash-3); font: 600 var(--mantine-font-size-sm) var(--mantine-font-family); cursor: pointer; }
+.kinds button span { font: 400 var(--mantine-font-size-xs) var(--mantine-font-family-monospace); color: var(--mantine-color-ash-5); }
+.kinds button:hover { background: var(--journal-wash); }
+.kinds button[aria-pressed='true'] { border-color: var(--mantine-color-gold-6); background: var(--ws-gold-wash); color: var(--mantine-color-ash-0); }
+.kinds button[aria-pressed='true'] span { color: var(--mantine-color-gold-3); }
+
+.empty { display: flex; flex-direction: column; gap: var(--mantine-spacing-md); padding: var(--mantine-spacing-lg); border: 1px dashed var(--journal-rule); border-radius: var(--mantine-radius-md); }
+.empty p { margin: 0; max-width: 60ch; color: var(--mantine-color-ash-2); line-height: 1.55; }
+.empty div { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-xs); }
+
+.group { display: flex; flex-direction: column; gap: var(--mantine-spacing-sm); }
+.group h3, .column h3, .journal h3, .sideBlock h3 { display: flex; align-items: center; gap: .5rem; margin: 0; padding-bottom: .5rem; border-bottom: 1px solid var(--journal-rule); font-size: var(--mantine-font-size-md); font-weight: 650; color: var(--mantine-color-ash-1); }
+.group h3 span, .column h3 span, .journal h3 span, .sideBlock h3 span { margin-inline-start: auto; font: 400 var(--mantine-font-size-xs) var(--mantine-font-family-monospace); color: var(--mantine-color-ash-5); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--mantine-spacing-sm); }
+
+.card { display: flex; flex-direction: column; gap: .3rem; width: 100%; min-width: 0; padding: var(--mantine-spacing-sm) var(--mantine-spacing-md); border: 1px solid var(--journal-rule); border-radius: var(--mantine-radius-sm); background: var(--mantine-color-dark-7); color: var(--mantine-color-ash-1); font: inherit; text-align: left; cursor: pointer; }
+.card:hover { border-color: var(--mantine-color-dark-3); background: var(--mantine-color-dark-6); }
+.card strong { font-size: var(--mantine-font-size-md); font-weight: 650; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cardKind { display: flex; align-items: center; gap: .35rem; font-size: var(--mantine-font-size-xs); font-weight: 600; letter-spacing: .02em; }
+.status { margin-inline-start: auto; padding: 0 .45rem; border-radius: 999px; background: var(--ws-gold-wash); color: var(--mantine-color-gold-3); font-weight: 600; }
+.status[data-done] { background: var(--journal-wash); color: var(--mantine-color-ash-4); }
+.snippet { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--mantine-font-size-sm); line-height: 1.45; color: var(--mantine-color-ash-3); overflow-wrap: anywhere; }
+.seen { margin-top: auto; padding-top: .2rem; font: 400 var(--mantine-font-size-xs) var(--mantine-font-family-monospace); color: var(--mantine-color-ash-5); }
+
+.board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mantine-spacing-lg); align-items: start; }
+.column { display: flex; flex-direction: column; gap: var(--mantine-spacing-sm); min-width: 0; }
+.boardRow { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--mantine-spacing-sm); }
+.column:last-child .card { opacity: .78; }
+
+.crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: var(--mantine-font-size-sm); color: var(--mantine-color-ash-5); }
+.crumbs > button { min-height: 1.75rem; padding: 0; border: 0; background: none; color: var(--mantine-color-ash-3); font: inherit; cursor: pointer; }
+.crumbs > button:hover { color: var(--mantine-color-gold-3); text-decoration: underline; }
+.back { margin-inline-start: auto; }
+.entryHead { display: flex; flex-direction: column; gap: .35rem; padding-bottom: var(--mantine-spacing-md); border-bottom: 1px solid var(--journal-rule); }
+.entryHead h2 { margin: 0; font: 650 clamp(1.6rem, 2.6vw, 2.25rem)/1.15 var(--mantine-font-family-headings); color: var(--mantine-color-ash-0); overflow-wrap: anywhere; }
+.aka { margin: 0; color: var(--mantine-color-ash-4); font-size: var(--mantine-font-size-sm); }
+.entryActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mantine-spacing-sm); margin-top: .35rem; }
+.delete { margin-inline-start: auto; }
+.entryColumns { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(13rem, 1fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }
+.entryMain { display: flex; flex-direction: column; gap: var(--mantine-spacing-xl); min-width: 0; }
+.prose { max-width: 70ch; color: var(--mantine-color-ash-1); line-height: 1.6; overflow-wrap: anywhere; }
+.prose > :first-child { margin-top: 0; }
+.prose a, .prose :global(.note-mention) { color: var(--journal-accent); }
+.prose :global(.note-mention) { display: inline; min-height: 0; padding: 0; border: 0; border-bottom: 1px dotted currentColor; background: transparent; font: inherit; cursor: pointer; text-align: inherit; }
+.prose :global(.note-mention):hover { color: var(--mantine-color-gold-2); }
+.journal { display: flex; flex-direction: column; gap: var(--mantine-spacing-sm); }
+.timeline { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--mantine-spacing-md); }
+.timeline > li { padding-left: var(--mantine-spacing-md); border-left: 2px solid var(--journal-rule); }
+.timeline > li:first-child { border-left-color: var(--mantine-color-gold-6); }
+.timelineHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mantine-spacing-sm); width: 100%; min-height: 1.75rem; padding: 0; border: 0; background: none; color: var(--mantine-color-ash-0); font: inherit; text-align: left; cursor: pointer; }
+.timelineHead:hover strong { color: var(--mantine-color-gold-3); }
+.timelineHead time { flex-shrink: 0; font: 400 var(--mantine-font-size-xs) var(--mantine-font-family-monospace); color: var(--mantine-color-ash-5); }
+.excerpts { margin: .25rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .25rem; font-size: var(--mantine-font-size-sm); line-height: 1.45; color: var(--mantine-color-ash-3); overflow-wrap: anywhere; }
+.entrySide { display: flex; flex-direction: column; gap: var(--mantine-spacing-lg); min-width: 0; }
+.sideBlock ul { margin: .25rem 0 0; padding: 0; list-style: none; }
+.sideBlock button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--mantine-spacing-xs); width: 100%; min-height: 2.25rem; padding: 0 var(--mantine-spacing-xs); border: 0; border-radius: var(--mantine-radius-sm); background: none; color: var(--mantine-color-ash-1); font: inherit; font-size: var(--mantine-font-size-sm); text-align: left; cursor: pointer; }
+.sideBlock button:hover { background: var(--journal-wash); }
+.sideBlock button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sideBlock small { color: var(--mantine-color-ash-5); font-size: var(--mantine-font-size-xs); }
+
+@media (max-width: 767px) {
+  .codex, .entryPage { padding: .5rem .25rem 1rem; gap: var(--mantine-spacing-md); }
+  .kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -.25rem; padding-inline: .25rem; }
+  .kinds button { flex-shrink: 0; }
+  .board, .entryColumns { grid-template-columns: minmax(0, 1fr); }
+  .back { margin-inline-start: 0; }
+}

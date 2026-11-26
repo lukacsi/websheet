@@ -5,6 +5,7 @@ import { captureNote, matchingEntryIds, mergeReviewedDelta, newNote, outlineVisi
 import { entryChunks, chunkIdentity, sourceIsSaved, AiPublicationScope, aiSourceIdentity, shouldSubmitChunk } from '../src/utils/notes-ai-workspace';
 import { analyzeNotes } from '../src/utils/notes-analysis';
 import { currentSessionId, previewLine, recentLines } from '../src/utils/journal-rail';
+import { codexBacklinks, codexStats, notesSectionOf, sessionAppearances, sortCodex } from '../src/utils/notes-codex';
 import { constellation, starPositions } from '../src/utils/notes-constellation';
 import { NotesMarkdown } from '../src/components/sheet/NotesMarkdown';
 import type { PreviewAiAcceptedDelta } from '../src/types/preview-ai';
@@ -214,5 +215,37 @@ check('journal rail targets the workspace session, else the newest, and previews
   assert.equal(previewLine('[x] Ask the Keeper'), '✓ Ask the Keeper');
   assert.equal(previewLine('> 2. quoted item'), 'quoted item');
   assert.deepEqual(recentLines(Array.from({ length: 12 }, (_, index) => `- line ${index}`).join('\n\n')).length, 8);
+});
+check('codex: legacy library views open the Codex, and the nav section follows the open page', () => {
+  assert.equal(workspaceViewSchema.parse({ page: 'library' }).page, 'codex');
+  assert.equal(workspaceViewSchema.parse({ page: 'entry' }).page, 'entry');
+  assert.equal(notesSectionOf('overview', undefined), 'journal');
+  assert.equal(notesSectionOf('journal', session), 'journal');
+  assert.equal(notesSectionOf('journal', undefined), 'journal', 'the scratchpad belongs to the journal');
+  assert.equal(notesSectionOf('journal', npc), 'codex', 'editing a codex entry keeps Codex selected');
+  assert.equal(notesSectionOf('entry', npc), 'codex');
+  assert.equal(notesSectionOf('outline', undefined), 'tools');
+});
+check('codex: entry pages list each session that names the entry, newest first, with the mentioning lines', () => {
+  const keeper = { ...newNote('npc', 'Ilse'), aliases: ['the Captain'] };
+  const quest = newNote('quest', 'Find the bell', 'Ilse knows where it rang.');
+  const first = { ...newNote('session', 'One', '## Arrival\n- Met Ilse at the docks.\n- Weather was poor.\n- Ilse and the Captain argued — Ilse won.'), createdAt: '2026-11-01T00:00:00.000Z' };
+  const second = { ...newNote('session', 'Two', '> the Captain owes us 40 gp'), createdAt: '2026-11-08T00:00:00.000Z' };
+  const third = { ...newNote('session', 'Three', 'Nothing about her.'), createdAt: '2026-11-15T00:00:00.000Z' };
+  const entries = [first, keeper, quest, second, third];
+  const sample = { entries, general: 'Ilse' };
+  const before = JSON.stringify(sample);
+  const analysis = analyzeNotes(sample);
+  const seen = sessionAppearances(keeper.id, entries, analysis);
+  assert.deepEqual(seen.map((item) => item.session.name), ['Two', 'One']);
+  assert.deepEqual(seen[0].lines, ['the Captain owes us 40 gp']);
+  assert.deepEqual(seen[1].lines, ['Met Ilse at the docks.', 'Ilse and the Captain argued — Ilse won.'], 'one line per mentioning line, Markdown stripped');
+  assert.deepEqual(codexBacklinks(keeper.id, entries, analysis).map((item) => item.name), ['Find the bell'], 'sessions and the scratchpad are not codex backlinks');
+  const stats = codexStats(entries, analysis);
+  assert.deepEqual(stats.get(keeper.id), { sessions: 2, lastSeen: second.createdAt });
+  assert.deepEqual(stats.get(quest.id), { sessions: 0, lastSeen: null });
+  assert.equal(stats.has(first.id), false, 'sessions are not codex cards');
+  assert.deepEqual(sortCodex([quest, keeper], stats).map((item) => item.name), ['Ilse', 'Find the bell'], 'recently seen at the table first');
+  assert.equal(JSON.stringify(sample), before, 'codex derivation never mutates notes');
 });
 console.log(`\n${count} workspace checks passed.`);
