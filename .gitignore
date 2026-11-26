@@ -44,3 +44,6 @@ preview-evidence/
 # Environment
 .env
 .env.local
+
+# opencode/OMO runtime session state
+.omo/
