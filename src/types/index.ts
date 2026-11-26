@@ -7,3 +7,4 @@ export * from './item';
 export * from './background';
 export * from './character';
 export * from './wizard';
+export * from './preview-ai';

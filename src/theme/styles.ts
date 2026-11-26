@@ -10,15 +10,15 @@ export const surfaceStyle = {
 /** Content containers — papers, cards, accordion items. */
 export const cardStyle = {
   backgroundColor: 'var(--mantine-color-dark-7)',
-  border: '1px solid var(--mantine-color-dark-5)',
-  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25)',
+  border: '1px solid var(--journal-rule)',
+  boxShadow: 'none',
 } as const;
 
 /** Important/interactive elements — stat boxes, ability scores, spell stats. */
 export const elevatedStyle = {
-  backgroundColor: 'var(--mantine-color-dark-6)',
-  border: '1px solid var(--mantine-color-dark-4)',
-  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.2)',
+  backgroundColor: 'var(--mantine-color-dark-7)',
+  border: '1px solid var(--journal-rule)',
+  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.12)',
 } as const;
 
 /* ── Decorative ── */
@@ -26,11 +26,6 @@ export const elevatedStyle = {
 /** Warm border for section dividers. */
 export const sectionDivider = {
   borderColor: 'rgba(191, 157, 100, 0.15)',
-} as const;
-
-/** Warm glow for important interactive elements. */
-export const glowAccent = {
-  boxShadow: '0 0 8px rgba(232, 190, 42, 0.15), 0 2px 8px rgba(0, 0, 0, 0.35)',
 } as const;
 
 /* ── Input styles ── */

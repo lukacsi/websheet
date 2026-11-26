@@ -3,11 +3,11 @@ import { Stack, Group, Paper, Text, Button, ActionIcon, Menu, Loader } from '@ma
 import { IconPinnedOff, IconPlus } from '@tabler/icons-react';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { SectionTitle } from './SectionTitle';
-import { fetchClassFeatures, fetchSubclassFeatures } from '@/api/wiki';
+import { useOwnClassFeatures } from '@/hooks/useMulticlassCatalog';
+import { selectedOptionalFeatures } from '@/utils/multiclass-sheet';
 import { fetchOne, fetchAll } from '@/api/pocketbase';
 import { extractEntryText } from '@/utils/features';
 import type { CharacterClass, CharacterSpell, CharacterFeat, Entry } from '@/types';
-import type { ClassFeatureRecord } from './features/types';
 import { stripTags } from '@/utils/strip-tags';
 
 interface FeatureRef {
@@ -26,6 +26,7 @@ interface SpellRef {
 }
 
 interface Props {
+  featureChoices: Record<string, string[]>;
   classes: CharacterClass[];
   level: number;
   spells: CharacterSpell[];
@@ -50,7 +51,7 @@ function isCombatRelevant(name: string, description: string): boolean {
 
 export function CombatFeaturesSection({
   classes,
-  level,
+  featureChoices,
   spells,
   feats,
   raceId,
@@ -62,50 +63,14 @@ export function CombatFeaturesSection({
   onPinSpell,
   onUnpinSpell,
 }: Props) {
-  const [classFeatureRefs, setClassFeatureRefs] = useState<FeatureRef[]>([]);
+  const own = useOwnClassFeatures(classes, selectedOptionalFeatures(featureChoices));
+  const classFeatureRefs: FeatureRef[] = own.features.map((feature) => ({
+    id: feature.id ?? `${feature.className}:${feature.name}:${feature.level}`, name: feature.name,
+    description: `${/^(extra attack|unarmored defense)/i.test(feature.name) ? 'Does not stack. ' : ''}${stripTags(extractEntryText(feature.entries))}`,
+    level: feature.level, className: feature.className, source: feature.source,
+  }));
   const [extraFeatureRefs, setExtraFeatureRefs] = useState<FeatureRef[]>([]);
   const [allSpellRefs, setAllSpellRefs] = useState<SpellRef[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  // Fetch class features from PB
-  useEffect(() => {
-    const cls = classes[0];
-    if (!cls?.classId) { setClassFeatureRefs([]); return; }
-
-    let cancelled = false;
-    setLoading(true);
-
-    fetchOne<{ name: string; source: string }>('classes', cls.classId)
-      .then(async (classData) => {
-        if (cancelled) return;
-        const features = await fetchClassFeatures(classData.name, classData.source) as unknown as ClassFeatureRecord[];
-
-        if (cls.subclassName) {
-          const subFeatures = await fetchSubclassFeatures(
-            classData.name, classData.source, cls.subclassName,
-          ) as unknown as ClassFeatureRecord[];
-          features.push(...subFeatures);
-        }
-
-        if (!cancelled) {
-          const refs: FeatureRef[] = features
-            .filter((f) => f.level <= level)
-            .map((f) => ({
-              id: f.id,
-              name: f.name,
-              description: stripTags(extractEntryText(f.entries)),
-              level: f.level,
-              className: classData.name,
-              source: classData.source,
-            }));
-          setClassFeatureRefs(refs);
-        }
-      })
-      .catch(() => { if (!cancelled) setClassFeatureRefs([]); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-
-    return () => { cancelled = true; };
-  }, [classes, level]);
 
   // Build refs for feats, race traits, background feature
   useEffect(() => {
@@ -209,27 +174,26 @@ export function CombatFeaturesSection({
 
   // Fetch spell casting times from PB
   useEffect(() => {
-    if (!spells.length) { setAllSpellRefs([]); return; }
     let cancelled = false;
+    const customRefs = spells.filter((spell) => spell.custom).map((spell) => ({ id: spell.spellId, name: spell.name, castingTime: spell.custom?.castingTime ?? '' }));
 
-    const ids = spells.map((s) => s.spellId).filter(Boolean);
-    if (!ids.length) { setAllSpellRefs([]); return; }
+    const ids = spells.filter((spell) => !spell.custom).map((s) => s.spellId).filter(Boolean);
 
     const filter = ids.map((id) => `id='${id}'`).join(' || ');
-    fetchAll<{ id: string; name: string; time: Array<{ number: number; unit: string }> }>(
+    (ids.length ? fetchAll<{ id: string; name: string; time: Array<{ number: number; unit: string }> }>(
       'spells', filter
-    )
+    ) : Promise.resolve([]))
       .then((items) => {
         if (cancelled) return;
         setAllSpellRefs(
-          items.map((s) => ({
+          [...customRefs, ...items.map((s) => ({
             id: s.id,
             name: s.name,
             castingTime: s.time?.[0] ? `${s.time[0].number} ${s.time[0].unit}` : '',
-          }))
+          }))]
         );
       })
-      .catch(() => { if (!cancelled) setAllSpellRefs([]); });
+      .catch(() => { if (!cancelled) setAllSpellRefs(customRefs); });
 
     return () => { cancelled = true; };
   }, [spells]);
@@ -274,7 +238,7 @@ export function CombatFeaturesSection({
     [allSpellRefs, pinnedSpells]
   );
 
-  if (loading) return <Loader size="sm" color="gold" />;
+  if (own.loading) return <Loader size="sm" color="gold" />;
   if (allFeatures.length === 0 && allSpellRefs.length === 0) return null;
 
   return (
@@ -430,7 +394,7 @@ export function CombatFeaturesSection({
         <Paper key={s.id} p="xs" radius="sm" style={darkPaperStyle}>
           <Group justify="space-between" wrap="nowrap">
             <Group gap={4}>
-              <WikiLink tagType="spell" name={s.name} />
+               {spells.some((spell) => spell.spellId === s.id && spell.custom) ? <Text size="sm">{s.name}</Text> : <WikiLink tagType="spell" name={s.name} />}
               <Text size="xs" c="parchment.5">{s.castingTime}</Text>
             </Group>
             <ActionIcon size="sm" variant="subtle" color="parchment" onClick={() => onUnpinSpell(s.id)} title="Unpin">

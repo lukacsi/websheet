@@ -42,6 +42,20 @@ export interface SpellDuration {
   concentration?: boolean;
 }
 
+/** Additive inline payload for a manually entered/custom spell. */
+export interface CustomSpellPayload {
+  level: number;
+  school?: SpellSchool;
+  castingTime?: string;
+  range?: string;
+  components?: string;
+  duration?: string;
+  description?: string;
+  concentration?: boolean;
+  ritual?: boolean;
+  higherLevel?: string;
+}
+
 export interface Spell {
   id?: string;
   name: string;

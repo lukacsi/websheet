@@ -1,0 +1,40 @@
+.dock.dock { --play-touch: 2.5rem; --play-amount: 4.5rem; display: flex; align-items: center; justify-content: space-between; gap: var(--mantine-spacing-md); flex-shrink: 0; min-width: 0; padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg); border-bottom: 1px solid var(--journal-rule); color: var(--mantine-color-parchment-1); }
+.hp { display: grid; grid-template-columns: max-content minmax(0, max-content); column-gap: var(--mantine-spacing-lg); align-items: center; min-width: 0; }
+.hpValue { font-size: var(--mantine-font-size-lg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hpTrack { height: .375rem; margin-top: .125rem; border-radius: 1rem; overflow: hidden; background: var(--mantine-color-dark-4); }
+.hpTrack > span { display: block; height: 100%; background: var(--mantine-color-parchment-5); }
+.hpTrack > [data-health='low'] { background: var(--mantine-color-gold-5); }
+.hpTrack > [data-health='critical'] { background: var(--mantine-color-bloodRed-5); }
+.hpActions { margin: 0; }
+.amount { width: var(--play-amount); flex: 0 0 var(--play-amount); min-width: 0; }
+.adjustment { grid-column: 1 / -1; max-width: 40rem; margin: 0; }
+.dock button, .dock input { min-height: var(--play-touch); }
+.tools { min-width: 0; flex-shrink: 0; }
+.tools button { padding-inline: var(--mantine-spacing-xs); }
+.toolLabel { margin-left: var(--mantine-spacing-xs); }
+.pins { min-width: 0; }
+.pinStrip { display: flex; align-items: center; gap: var(--mantine-spacing-sm); overflow-x: auto; padding-block: var(--mantine-spacing-xs); scrollbar-width: thin; }
+.pinStrip > button { flex: 0 0 auto; }
+.pin { flex: 0 0 auto; padding-inline: var(--mantine-spacing-sm); border-left: 1px solid var(--journal-rule); }
+.pinManager { --play-touch: 2.75rem; }
+.pinManager button, .pinManager :global(.mantine-Checkbox-body) { min-height: var(--play-touch); }
+.pinManager button { min-width: var(--play-touch); }
+.pinManager :global(.mantine-Checkbox-body) { align-items: center; }
+.panel { --play-touch: 2.75rem; }
+.panel :global(.mantine-Button-root), .panel :global(.mantine-CloseButton-root), .panel :global(.mantine-Input-input) { min-height: var(--play-touch); }
+@media (max-width: 1099px) {
+  .dock.dock { align-items: stretch; gap: var(--mantine-spacing-xs); }
+  .hp { grid-template-columns: max-content; }
+  .tools { align-self: center; flex-wrap: wrap; }
+}
+@media (max-width: 767px) {
+  .dock.dock { display: flex; align-items: center; padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm); gap: var(--mantine-spacing-xs); }
+  .hp { grid-template-columns: 1fr; }
+  .hpValue { font-size: var(--mantine-font-size-md); }
+  .hpActions { gap: var(--mantine-spacing-xs); }
+  .hpActions button { padding-inline: var(--mantine-spacing-sm); }
+  .tools { gap: 0; flex-wrap: nowrap; }
+  .tools button { width: 2.5rem; min-height: 2.75rem; padding: 0; }
+  .toolLabel { display: none; }
+  .amount { flex: 1; width: auto; }
+}

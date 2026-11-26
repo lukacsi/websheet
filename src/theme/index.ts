@@ -27,16 +27,16 @@ const inkBrown: MantineColorsTuple = [
 ];
 
 const gold: MantineColorsTuple = [
-  '#fef9e7',
-  '#fcf0c8',
-  '#f7e08a',
-  '#f2ce4e',
-  '#e8be2a',
-  '#d4a917',
-  '#b8920f',
-  '#96760c',
-  '#7a610a',
-  '#634e08',
+  '#fbf7ed',
+  '#f1e5c8',
+  '#ddc58d',
+  '#ccb071',
+  '#b99a58',
+  '#a98b4a',
+  '#96773c',
+  '#7c6231',
+  '#624c28',
+  '#4a391f',
 ];
 
 const bloodRed: MantineColorsTuple = [
@@ -52,25 +52,67 @@ const bloodRed: MantineColorsTuple = [
   '#570d0d',
 ];
 
+const moss: MantineColorsTuple = [
+  '#f4f5ed',
+  '#e8ebd8',
+  '#cdd4b2',
+  '#abb884',
+  '#8e9e63',
+  '#7a8a52',
+  '#6b7a45',
+  '#576238',
+  '#485030',
+  '#383e26',
+];
+
+const amber: MantineColorsTuple = [
+  '#fef5e7',
+  '#fce8c8',
+  '#f7d08a',
+  '#f2b94e',
+  '#e8a12a',
+  '#d48a17',
+  '#b8750f',
+  '#965e0c',
+  '#7a4c0a',
+  '#633e08',
+];
+
 export const theme = createTheme({
   primaryColor: 'inkBrown',
   primaryShade: { light: 6, dark: 6 },
   autoContrast: true,
+  luminanceThreshold: 0.179,
   colors: {
+    dark: ['#e3d9c9', '#c7bba8', '#a99b85', '#82745f', '#51473a', '#3c332a', '#302921', '#251f19', '#1c1813', '#15120f'],
     parchment,
     inkBrown,
     gold,
     bloodRed,
+    moss,
+    amber,
   },
   fontFamily: '"Crimson Text", Georgia, "Times New Roman", serif',
+  fontSizes: { xs: '0.8125rem', sm: '0.9375rem', md: '1.0625rem', lg: '1.1875rem', xl: '1.375rem' },
   headings: {
     fontFamily: '"Cinzel", "Crimson Text", Georgia, serif',
+    fontWeight: '600',
   },
-  defaultRadius: 'sm',
+  defaultRadius: 'md',
   components: {
+    Button: {
+      defaultProps: { size: 'sm' },
+      styles: { root: { fontWeight: 600 }, label: { letterSpacing: '0.01em' } },
+    },
+    Modal: {
+      styles: { content: { backgroundColor: 'var(--mantine-color-dark-7)' }, header: { backgroundColor: 'var(--mantine-color-dark-7)' } },
+    },
+    Drawer: {
+      styles: { content: { backgroundColor: 'var(--mantine-color-dark-8)' }, header: { backgroundColor: 'var(--mantine-color-dark-8)', borderBottom: '1px solid var(--mantine-color-dark-5)' } },
+    },
     Paper: {
       defaultProps: {
-        radius: 'sm',
+        radius: 'md',
       },
       styles: {
         root: {
@@ -89,10 +131,8 @@ export const theme = createTheme({
       styles: {
         tab: {
           transition: 'color 0.15s, border-color 0.15s',
-          '&[data-active]': {
-            borderColor: 'var(--mantine-color-gold-5)',
-            color: 'var(--mantine-color-gold-3)',
-          },
+          fontFamily: 'var(--mantine-font-family)',
+          fontWeight: 600,
         },
       },
     },
@@ -100,9 +140,6 @@ export const theme = createTheme({
       styles: {
         tr: {
           transition: 'background-color 0.1s',
-          '&:hover': {
-            backgroundColor: 'rgba(191, 157, 100, 0.04)',
-          },
         },
       },
     },
@@ -116,10 +153,7 @@ export const theme = createTheme({
     Checkbox: {
       styles: {
         input: {
-          '&:checked': {
-            backgroundColor: 'var(--mantine-color-inkBrown-6)',
-            borderColor: 'var(--mantine-color-inkBrown-6)',
-          },
+          cursor: 'pointer',
         },
       },
     },
@@ -128,14 +162,6 @@ export const theme = createTheme({
         dropdown: {
           backgroundColor: 'var(--mantine-color-dark-7)',
           borderColor: 'var(--mantine-color-dark-4)',
-        },
-        option: {
-          '&[data-selected]': {
-            backgroundColor: 'var(--mantine-color-inkBrown-8)',
-          },
-          '&[data-highlighted]': {
-            backgroundColor: 'rgba(191, 157, 100, 0.08)',
-          },
         },
       },
     },

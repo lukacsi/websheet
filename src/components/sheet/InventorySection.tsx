@@ -70,6 +70,7 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
       </Group>
 
       <Select
+        aria-label="Search and add an item"
         placeholder="Search and add an item..."
         data={selectData}
         value={search}
@@ -109,6 +110,7 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
                     </Group>
                   ) : (
                     <TextInput
+                      aria-label={`Item ${i + 1} name`}
                       value={item.name}
                       onChange={(e) => updateItem(i, { name: e.currentTarget.value })}
                       size="xs"
@@ -119,6 +121,7 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
                 </Table.Td>
                 <Table.Td>
                   <NumberInput
+                    aria-label={`Quantity of ${item.name || `item ${i + 1}`}`}
                     value={item.quantity}
                     onChange={(v) => updateItem(i, { quantity: numOrDefault(v, 1) })}
                     min={0}
@@ -130,6 +133,7 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
                 </Table.Td>
                 <Table.Td ta="center">
                   <Checkbox
+                    aria-label={`Equip ${item.name || `item ${i + 1}`}`}
                     size="xs"
                     checked={item.equipped}
                     onChange={(e) => updateItem(i, { equipped: e.currentTarget.checked })}
@@ -137,13 +141,14 @@ export function InventorySection({ items, attunementSlots, onChange, onAttunemen
                 </Table.Td>
                 <Table.Td ta="center">
                   <Checkbox
+                    aria-label={`Attune ${item.name || `item ${i + 1}`}`}
                     size="xs"
                     checked={item.attuned}
                     onChange={(e) => updateItem(i, { attuned: e.currentTarget.checked })}
                   />
                 </Table.Td>
                 <Table.Td>
-                  <RemoveButton onClick={() => removeItem(i)} />
+                  <RemoveButton title={`Remove ${item.name || `item ${i + 1}`}`} onClick={() => removeItem(i)} />
                 </Table.Td>
               </Table.Tr>
             ))}

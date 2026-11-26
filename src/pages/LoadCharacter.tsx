@@ -8,9 +8,10 @@ import { IconSearch, IconLock, IconUpload } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import pb, { createRecord } from '@/api/pocketbase';
 import { verifyPassphrase } from '@/utils/passphrase';
-import { importCharacter } from '@/utils/character-import';
+import { importCharacter, serializeCharacter } from '@/utils/character-import';
 import { cardStyle, elevatedStyle } from '@/theme/styles';
 import type { Character } from '@/types';
+import styles from './JournalPages.module.css';
 
 interface CharacterSummary {
   id: string;
@@ -29,6 +30,7 @@ export function LoadCharacter() {
   const [allChars, setAllChars] = useState<CharacterSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [initialLoad, setInitialLoad] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Passphrase modal state
   const [promptChar, setPromptChar] = useState<CharacterSummary | null>(null);
@@ -36,13 +38,14 @@ export function LoadCharacter() {
   const [verifying, setVerifying] = useState(false);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const requestRef = useRef(0);
 
   async function handleImport(file: File | null) {
     if (!file) return;
     try {
       const text = await file.text();
       const char = importCharacter(text);
-      const created = await createRecord<Character>('characters', char as unknown as Record<string, unknown>);
+      const created = await createRecord<Character>('characters', serializeCharacter(char));
       notifications.show({
         title: 'Character imported',
         message: `${char.name} has been created.`,
@@ -58,13 +61,10 @@ export function LoadCharacter() {
     }
   }
 
-  // Load all characters on mount
-  useEffect(() => {
-    fetchCharacters('');
-  }, []);
-
   async function fetchCharacters(term: string) {
+    const request = ++requestRef.current;
     setLoading(true);
+    setLoadError(false);
     try {
       const options: Record<string, unknown> = {
         sort: 'name',
@@ -74,20 +74,37 @@ export function LoadCharacter() {
         options.filter = `name~"${term.replace(/"/g, '\\"')}"`;
       }
       const records = await pb.collection('characters').getList(1, 50, options);
+      if (request !== requestRef.current) return;
       setAllChars(records.items as unknown as CharacterSummary[]);
     } catch {
+      if (request !== requestRef.current) return;
       setAllChars([]);
+      setLoadError(true);
     } finally {
-      setLoading(false);
-      setInitialLoad(false);
+      if (request === requestRef.current) {
+        setLoading(false);
+        setInitialLoad(false);
+      }
     }
   }
 
+  // Load all characters on mount
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial PocketBase read; results/errors arrive asynchronously
+    void fetchCharacters('');
+    return () => {
+      clearTimeout(debounceRef.current);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- numeric request generation, not a rendered DOM ref
+      requestRef.current++;
+    };
+  }, []);
+
   function handleSearchChange(value: string) {
     setSearch(value);
+    requestRef.current++;
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      fetchCharacters(value.trim());
+      void fetchCharacters(value.trim());
     }, 300);
   }
 
@@ -115,16 +132,20 @@ export function LoadCharacter() {
     }
   }
 
-  const classLabel = (char: CharacterSummary) =>
-    char.classes?.map((c) => `${c.className} ${c.level}`).join(' / ') || `Level ${char.level}`;
+  const classLabel = (char: CharacterSummary) => {
+    const parts = char.classes?.map((c) => `${c.className} ${c.level}`).join(' / ');
+    return parts ? `Lv ${char.level} — ${parts}` : `Lv ${char.level}`;
+  };
 
   return (
-    <Container size="md" py="xl">
-      <Title order={2} mb="lg">Load Character</Title>
+    <Container size="md" className={styles.page}>
+      <header className={styles.intro}><Text className={styles.overline}>Your collection</Text><Title order={1} size="h2">Character journals</Title>
+        <Text className={styles.description}>Find a familiar name, or bring a character with you from a JSON export.</Text></header>
 
       <Group mb="lg" gap="sm">
         <TextInput
           placeholder="Filter by name..."
+          aria-label="Filter characters by name"
           leftSection={<IconSearch size={16} />}
           value={search}
           onChange={(e) => handleSearchChange(e.currentTarget.value)}
@@ -143,15 +164,17 @@ export function LoadCharacter() {
         <Center py="xl"><Loader size="sm" /></Center>
       )}
 
-      {!loading && allChars.length === 0 && !search && (
+      {loadError && <Card padding="lg" style={cardStyle}><Text role="alert" mb="sm">Unable to load characters. This does not mean your characters are gone.</Text><Button variant="light" onClick={() => void fetchCharacters(search.trim())}>Retry loading characters</Button></Card>}
+
+      {!loading && !loadError && allChars.length === 0 && !search && (
         <Card padding="lg" style={cardStyle}>
           <Text c="parchment.5" ta="center">
-            No characters yet — <Text component="a" href="/create" c="gold" inherit>create your first one</Text>.
+            No characters yet — <Text component="a" href="/character/new" c="gold" inherit>create your first one</Text>.
           </Text>
         </Card>
       )}
 
-      {!loading && allChars.length === 0 && search && (
+      {!loading && !loadError && allChars.length === 0 && search && (
         <Text c="parchment.6">No characters matching &ldquo;{search}&rdquo;</Text>
       )}
 
@@ -159,8 +182,11 @@ export function LoadCharacter() {
         {allChars.map((char) => (
           <Card
             key={char.id}
+            component="button"
+            type="button"
             padding="md"
-            style={{ ...cardStyle, cursor: 'pointer' }}
+            className={styles.record}
+            style={cardStyle}
             onClick={() => handleSelect(char)}
           >
             <Group justify="space-between">

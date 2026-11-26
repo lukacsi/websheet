@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { useMediaQuery } from '@mantine/hooks';
 import { useParams } from 'react-router-dom';
 import {
-  Container, Text, TextInput, Group, Stack, Grid, Paper,
+  Container, Text, TextInput, Group, Stack, Paper,
   LoadingOverlay, Button, Checkbox, Select, NumberInput, Tabs, ActionIcon,
-  Modal, PasswordInput, Image, Tooltip,
+  Modal, PasswordInput, Image, Tooltip, Menu, Title,
 } from '@mantine/core';
-import { IconMoon, IconCampfire, IconPencil, IconCheck, IconDownload, IconSword, IconUser } from '@tabler/icons-react';
+import { Link } from 'react-router-dom';
+import { IconMoon, IconCampfire, IconPencil, IconCheck, IconDownload, IconUser, IconNotebook, IconSwords, IconWand, IconBackpack, IconListDetails } from '@tabler/icons-react';
 import { hashPassphrase } from '@/utils/passphrase';
 import { exportCharacter, downloadJson } from '@/utils/character-import';
 import { numOrDefault } from '@/utils/form-helpers';
@@ -13,15 +15,8 @@ import { surfaceStyle } from '@/theme/styles';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { useCharacterSheet } from '@/hooks/useCharacterSheet';
 import styles from './CharacterSheet.module.css';
-import { AbilityBlock } from '@/components/sheet/AbilityBlock';
-import { CombatSidebar } from '@/components/sheet/CombatSidebar';
-import { SensesSection } from '@/components/sheet/SensesSection';
-import { SkillsSection } from '@/components/sheet/SkillsSection';
 import { ProficienciesSection } from '@/components/sheet/ProficienciesSection';
 import { NotesSection } from '@/components/sheet/NotesSection';
-import { DeathSavesSection } from '@/components/sheet/DeathSavesSection';
-import { HitDiceSection } from '@/components/sheet/HitDiceSection';
-import { ConditionsSection } from '@/components/sheet/ConditionsSection';
 import { SpellcastingSection } from '@/components/sheet/SpellcastingSection';
 import { SpellsSection } from '@/components/sheet/SpellsSection';
 import { CurrencySection } from '@/components/sheet/CurrencySection';
@@ -33,21 +28,36 @@ import { PersonalitySection } from '@/components/sheet/PersonalitySection';
 import { AppearanceSection } from '@/components/sheet/AppearanceSection';
 import { BackstorySection } from '@/components/sheet/BackstorySection';
 import { SectionTitle } from '@/components/sheet/SectionTitle';
-import { QuickReference } from '@/components/sheet/QuickReference';
+import { PlayDock } from '@/components/sheet/PlayDock';
+import { CharacterDetails } from '@/components/sheet/CharacterDetails';
+import { SheetActions } from '@/components/sheet/SheetActions';
+import { QuickSearch } from '@/components/sheet/QuickSearch';
 import { ActionEconomySection } from '@/components/sheet/ActionEconomySection';
 import { StandardActionsSection } from '@/components/sheet/StandardActionsSection';
 import { CombatFeaturesSection } from '@/components/sheet/CombatFeaturesSection';
+import { SaveRecoveryPanel } from '@/components/sheet/SaveRecoveryPanel';
+import { ClassesEditor } from '@/components/sheet/ClassesEditor';
+import { MulticlassCasting } from '@/components/sheet/MulticlassCasting';
+import { analyzeMulticlassForSheet } from '@/utils/multiclass-sheet-analysis';
 
 export function CharacterSheet() {
   const { id } = useParams<{ id: string }>();
   const sheet = useCharacterSheet(id);
   const { character, update, loading, dirty, savedId, save } = sheet;
-  const [activeTab, setActiveTab] = useState<string | null>('combat');
+  const classAnalysis = analyzeMulticlassForSheet(character, { classes: [] });
+  const [activeTab, setActiveTab] = useState<string | null>('notes');
+  const wide = useMediaQuery('(min-width: 75em)');
+  const inlineDetails = !!wide && activeTab !== 'notes';
+  const [writingFocus, setWritingFocus] = useState(false);
+  const focused = activeTab === 'notes' && writingFocus;
   const [editIdentity, setEditIdentity] = useState(false);
+  const [editClasses, setEditClasses] = useState(false);
   const [passphraseOpen, setPassphraseOpen] = useState(false);
   const [passphrase, setPassphrase] = useState('');
   const [passphraseConfirm, setPassphraseConfirm] = useState('');
   const [passphraseError, setPassphraseError] = useState('');
+  const details = { character, onChange: update, calculatedAc: sheet.calcAc, calculatedInitiative: sheet.calcInitiative,
+    calculatedProfBonus: sheet.calcProfBonusVal, onEditClasses: () => setEditClasses(true) };
 
   async function handleCreateWithPassphrase(skip = false) {
     setPassphraseError('');
@@ -80,28 +90,40 @@ export function CharacterSheet() {
     );
   }
 
+  if (sheet.loadError) {
+    return <Container size="md" py="xl"><Stack gap="md">
+      <Title order={1}>{sheet.loadError === 'not-found' ? 'Character not found' : 'Unable to load character'}</Title>
+      <Text role="alert">{sheet.loadError === 'not-found' ? 'This character is no longer available at this address.' : 'The character service could not be reached. Try again when it is available.'} Your saved data and local drafts have not been replaced.</Text>
+      <Group><Button onClick={sheet.retryLoad}>Retry loading</Button><Button component={Link} to="/load" variant="light">Back to characters</Button></Group>
+      {sheet.draftRecovery && <Paper p="md"><Text mb="sm">A local recovery copy is available. Download it before leaving; it will not be applied or saved automatically.</Text><Button onClick={sheet.downloadDraft} variant="light">Download recovery copy</Button></Paper>}
+    </Stack></Container>;
+  }
+
   return (
-    <Container fluid px="md" py={0}>
+    <Container fluid px={0} py={0} className={styles.wrapper} data-writing-focus={focused || undefined}>
       {/* ── Header ── */}
-      <Paper p="xs" mb="xs" style={surfaceStyle}>
+      <Paper radius={0} className={styles.header} style={surfaceStyle}>
+        {focused && <Button variant="subtle" className={styles.focusExit} onClick={() => setWritingFocus(false)}>Exit writing focus</Button>}
         {/* Row 1: Identity */}
-        <Group gap="sm" align="center" wrap="wrap">
+        <Group gap="sm" align="center" wrap="wrap" className={styles.identityRow}>
           <Tooltip label="Set portrait in About → Appearance" position="bottom" disabled={!!character.portraitUrl}>
-            <div style={{ width: 40, height: 40, borderRadius: 4, overflow: 'hidden', border: '1px solid var(--mantine-color-dark-5)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--mantine-color-dark-7)', cursor: 'pointer' }} onClick={() => setActiveTab('about')}>
+            <button type="button" aria-label="Portrait and appearance" className={styles.portrait} onClick={() => setActiveTab('about')}>
               {character.portraitUrl ? (
-                <Image src={character.portraitUrl} alt="Portrait" w={40} h={40} fit="cover" fallbackSrc="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                <Image src={character.portraitUrl} alt="Portrait" w={44} h={44} fit="cover" fallbackSrc="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
               ) : (
                 <IconUser size={22} style={{ color: 'var(--mantine-color-parchment-7)' }} />
               )}
-            </div>
+            </button>
           </Tooltip>
           <TextInput
             value={character.name}
             onChange={(e) => update({ name: e.currentTarget.value })}
             size="sm"
+            variant="unstyled"
             placeholder="Character Name"
-            styles={{ input: { fontFamily: 'Cinzel, serif', fontWeight: 700, fontSize: 22, color: 'var(--mantine-color-gold-3)' } }}
-            style={{ flex: '0 0 auto', minWidth: 200 }}
+            aria-label="Character name"
+            className={styles.characterName}
+            classNames={{ input: styles.nameInput }}
           />
 
           {editIdentity ? (
@@ -113,23 +135,7 @@ export function CharacterSheet() {
                 searchable clearable size="xs" placeholder="Race"
                 style={{ flex: '1 1 140px', minWidth: 140 }}
               />
-              <Select
-                data={sheet.classSelectData}
-                value={character.classes[0]?.classId || null}
-                onChange={sheet.handleClassChange}
-                searchable clearable size="xs" placeholder="Class"
-                style={{ flex: '1 1 130px', minWidth: 130 }}
-              />
-              {sheet.currentClass && sheet.subclassSelectData.length > 0 && (
-                <Select
-                  data={sheet.subclassSelectData}
-                  value={character.classes[0]?.subclassId || null}
-                  onChange={sheet.handleSubclassChange}
-                  searchable clearable size="xs"
-                  placeholder={sheet.currentClass.subclassTitle || 'Subclass'}
-                  style={{ flex: '1 1 130px', minWidth: 130 }}
-                />
-              )}
+              <Button size="compact-sm" variant="light" onClick={() => setEditClasses(true)}>Edit classes</Button>
               <Select
                 data={sheet.bgSelectData}
                 value={character.backgroundId || null}
@@ -137,12 +143,12 @@ export function CharacterSheet() {
                 searchable clearable size="xs" placeholder="Background"
                 style={{ flex: '1 1 140px', minWidth: 140 }}
               />
-              <ActionIcon variant="subtle" size="sm" color="gold" onClick={() => setEditIdentity(false)}>
+              <ActionIcon aria-label="Finish editing identity" variant="subtle" size="sm" color="gold" onClick={() => setEditIdentity(false)}>
                 <IconCheck size={14} />
               </ActionIcon>
             </>
           ) : (
-            <Group gap="xs" align="center" style={{ flex: 1 }}>
+            <Group gap="xs" align="center" style={{ flex: 1 }} className={styles.identityMetadata}>
               {character.raceName && (
                 <>
                   <WikiLink tagType="race" name={character.raceName} />
@@ -154,19 +160,16 @@ export function CharacterSheet() {
               {character.raceName && character.classes[0]?.className && (
                 <Text c="parchment.6">&middot;</Text>
               )}
-              {character.classes[0]?.className && (
-                <WikiLink tagType="class" name={character.classes[0].className} />
-              )}
-              {character.classes[0]?.subclassName && (
-                <Text size="sm" c="parchment.6">({character.classes[0].subclassName})</Text>
-              )}
+              <Button size="compact-sm" variant="subtle" className={styles.classSummary} onClick={() => setEditClasses(true)} aria-label="Edit classes and levels">
+                {character.classes.map((row) => `${row.className} ${row.level}${row.subclassName ? ` (${row.subclassName})` : ''}`).join(' / ') || 'Add classes'}
+              </Button>
               {character.backgroundName && (
                 <>
                   <Text c="parchment.6">&middot;</Text>
                   <WikiLink tagType="background" name={character.backgroundName} />
                 </>
               )}
-              <ActionIcon variant="subtle" size="sm" c="parchment.6" onClick={() => setEditIdentity(true)}>
+              <ActionIcon aria-label="Edit identity" variant="subtle" size="sm" c="parchment.6" onClick={() => setEditIdentity(true)}>
                 <IconPencil size={14} />
               </ActionIcon>
             </Group>
@@ -174,32 +177,20 @@ export function CharacterSheet() {
         </Group>
 
         {/* Row 2: Actions */}
-        <Group gap="sm" mt={4} pt={6} style={{ borderTop: '1px solid rgba(191, 157, 100, 0.1)' }}>
+        <div className={styles.headerActions}><SheetActions><Group gap="sm" className={styles.actionGroup}>
           <Checkbox
             label="Inspiration"
             checked={character.inspiration}
             onChange={(e) => update({ inspiration: e.currentTarget.checked })}
             size="xs"
           />
-          {character.attacks.length > 0 && (() => {
-            const best = character.attacks.reduce((a, b) =>
-              (parseInt(b.attackBonus, 10) || 0) > (parseInt(a.attackBonus, 10) || 0) ? b : a
-            );
-            return (
-              <Group gap={4} style={{ cursor: 'pointer' }} onClick={() => setActiveTab('combat')}>
-                <IconSword size={14} style={{ color: 'var(--mantine-color-parchment-5)' }} />
-                <Text size="xs" c="parchment.3" fw={600}>{best.name}</Text>
-                <Text size="xs" c="parchment.5">{best.attackBonus}</Text>
-              </Group>
-            );
-          })()}
-          <Button size="compact-sm" variant="filled" color="parchment" onClick={sheet.shortRest} leftSection={<IconMoon size={14} />}>
+          <Button size="sm" variant="light" color="parchment" onClick={() => { if (window.confirm('Take a short rest? Recover Pact slots and short-rest resources only; shared spell slots stay spent.')) sheet.shortRest(); }} leftSection={<IconMoon size={14} />}>
             Short Rest
           </Button>
-          <Button size="compact-sm" variant="filled" color="gold" onClick={sheet.longRest} leftSection={<IconCampfire size={14} />}>
+          <Button size="sm" variant="light" color="parchment" onClick={() => { if (window.confirm('Take a long rest? This resets HP, slots, resources, conditions and death saves.')) sheet.longRest(); }} leftSection={<IconCampfire size={14} />}>
             Long Rest
           </Button>
-          <div style={{ flex: 1 }} />
+          <QuickSearch edition={character.edition} />
           {savedId && (
             <ActionIcon
               variant="subtle"
@@ -211,12 +202,17 @@ export function CharacterSheet() {
                 downloadJson(json, `${safeName}.json`);
               }}
               title="Export JSON"
+              aria-label="Export JSON"
             >
               <IconDownload size={16} />
             </ActionIcon>
           )}
+          <Button size="sm" variant="subtle" onClick={() => setEditIdentity(!editIdentity)}>Edit identity</Button>
+          <Button size="sm" variant="subtle" onClick={() => setEditClasses(true)}>Edit classes & levels</Button>
+        </Group></SheetActions>
           <Button
-            size="compact-sm"
+            size="sm"
+            disabled={sheet.saveStatus.state === 'conflict'}
             variant={dirty ? 'filled' : 'light'}
             color={dirty ? 'gold' : undefined}
             onClick={() => {
@@ -232,74 +228,34 @@ export function CharacterSheet() {
           >
             {savedId ? 'Save' : 'Create'}
           </Button>
-        </Group>
+        </div>
+        {classAnalysis.status === 'invalid' ? <Group gap="xs" className={styles.notice}><Text role="alert" size="xs" c="gold">Invalid class levels. Notes and manual data are unchanged.</Text><Button size="compact-sm" variant="light" onClick={() => setEditClasses(true)}>Repair class levels</Button></Group>
+          : character.classes.length > 0 && classAnalysis.analysis.levelMismatch && <Button size="compact-sm" variant="light" className={styles.notice} onClick={() => setEditClasses(true)}>Level mismatch · Review classes</Button>}
       </Paper>
 
-      {/* ── 3-Column Body ── */}
+      <PlayDock {...details} inlineDetails={inlineDetails} onTabChange={setActiveTab} />
+
       <div className={styles.body}>
-        {/* ── Left Sidebar: Abilities + Skills ── */}
-        <div className={styles.sidebar}>
-          <SectionTitle>Abilities</SectionTitle>
-          <AbilityBlock
-            abilities={character.abilities}
-            savingThrowProficiencies={character.savingThrowProficiencies}
-            level={character.level}
-            onAbilitiesChange={(abilities) => update({ abilities })}
-            onSavesChange={(profs) => update({ savingThrowProficiencies: profs })}
-          />
-
-          <SectionTitle>Skills</SectionTitle>
-          <SkillsSection
-            abilities={character.abilities}
-            proficiencies={character.skillProficiencies}
-            expertise={character.skillExpertise}
-            level={character.level}
-            onProfChange={(profs) => update({ skillProficiencies: profs })}
-            onExpertiseChange={(exp) => update({ skillExpertise: exp })}
-          />
-        </div>
-
-        {/* ── Center: Combat Stats + Tabbed Content ── */}
         <div className={styles.center}>
-          <CombatSidebar
-            character={character}
-            calculatedInitiative={sheet.calcInitiative}
-            calculatedProfBonus={sheet.calcProfBonusVal}
-            calculatedAc={sheet.calcAc}
-            onChange={update}
-          />
-
-          <QuickReference
-            attacks={character.attacks}
-            spellcastingAbility={character.spellcastingAbility}
-            abilities={character.abilities}
-            level={character.level}
-            spellSlots={character.spellSlots}
-            resources={character.resources}
-            onSlotsChange={(spellSlots) => update({ spellSlots })}
-            onResourcesChange={(resources) => update({ resources })}
-            onTabChange={(tab) => setActiveTab(tab)}
-          />
-
-        <Tabs value={activeTab} onChange={setActiveTab} keepMounted={false} style={{ marginTop: 'var(--mantine-spacing-sm)' }} styles={{
-          root: { display: 'flex', flexDirection: 'column', minHeight: 0 },
-          panel: { flex: 1, overflowY: 'auto', paddingTop: 'var(--mantine-spacing-sm)' },
-          tab: {
-            fontFamily: '"Cinzel", serif',
-            textTransform: 'uppercase',
-            fontSize: 11,
-            letterSpacing: '0.5px',
-          },
-        }}>
-          <Tabs.List>
-            <Tabs.Tab value="combat">Combat</Tabs.Tab>
-            <Tabs.Tab value="spells">Spells</Tabs.Tab>
-            <Tabs.Tab value="inventory">Inventory</Tabs.Tab>
-            <Tabs.Tab value="features">Features</Tabs.Tab>
-            <Tabs.Tab value="notes">Notes</Tabs.Tab>
-            <Tabs.Tab value="about">About</Tabs.Tab>
+        <Tabs value={activeTab} onChange={setActiveTab} keepMounted classNames={{ root: styles.tabs, panel: styles.tabPanel, tab: styles.tab }}>
+          <div className={styles.tabBar}>
+          <Tabs.List className={styles.tabList} aria-label="Character sheet sections">
+            <Tabs.Tab value="combat" leftSection={<IconSwords size={17} />}>Combat</Tabs.Tab>
+            <Tabs.Tab value="spells" leftSection={<IconWand size={17} />}>Spells</Tabs.Tab>
+            <Tabs.Tab value="inventory" leftSection={<IconBackpack size={17} />}>Inventory</Tabs.Tab>
+            <Tabs.Tab value="features" leftSection={<IconListDetails size={17} />}>Features</Tabs.Tab>
+            <Tabs.Tab value="notes" leftSection={<IconNotebook size={17} />}>Notes</Tabs.Tab>
+            <Tabs.Tab value="about" leftSection={<IconUser size={17} />}>About</Tabs.Tab>
           </Tabs.List>
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target><Button variant="subtle" className={styles.moreTabs} aria-label="More sheet tabs">More ▾</Button></Menu.Target>
+            <Menu.Dropdown>{['Combat', 'Spells', 'Inventory', 'Features', 'Notes', 'About'].map((label) => <Menu.Item key={label} onClick={() => setActiveTab(label.toLowerCase())}>{label}</Menu.Item>)}</Menu.Dropdown>
+          </Menu>
+          </div>
 
+          <div className={styles.sectionFrame} data-sidebars={inlineDetails || undefined}>
+          {inlineDetails && <aside className={styles.rail} aria-label="Abilities, saves and skills"><CharacterDetails {...details} placement="left" /></aside>}
+          <div className={styles.sectionPanels}>
           <Tabs.Panel value="combat">
             <Stack gap="md">
               <ActionEconomySection
@@ -322,6 +278,7 @@ export function CharacterSheet() {
               </div>
               <CombatFeaturesSection
                 classes={character.classes ?? []}
+                featureChoices={character.featureChoices}
                 level={character.level}
                 spells={character.spells ?? []}
                 feats={character.feats ?? []}
@@ -349,6 +306,7 @@ export function CharacterSheet() {
             <Stack gap="md">
               <div>
                 <SectionTitle>Spellcasting</SectionTitle>
+                <MulticlassCasting character={character} onChange={update} onEditClasses={() => setEditClasses(true)} />
                 <SpellcastingSection
                   spellcastingAbility={character.spellcastingAbility}
                   abilities={character.abilities}
@@ -362,6 +320,8 @@ export function CharacterSheet() {
                 <SectionTitle>Spells</SectionTitle>
                 <SpellsSection
                   spells={character.spells}
+                  classes={character.classes}
+                  character={character}
                   onChange={(spells) => update({ spells })}
                 />
               </div>
@@ -369,8 +329,15 @@ export function CharacterSheet() {
           </Tabs.Panel>
 
           <Tabs.Panel value="inventory">
-            <Grid gutter="md">
-              <Grid.Col span={{ base: 12, sm: 7 }}>
+            <Stack gap="md">
+              <div>
+                <SectionTitle>Currency</SectionTitle>
+                <CurrencySection
+                  currency={character.currency}
+                  onChange={(currency) => update({ currency })}
+                />
+              </div>
+              <div>
                 <SectionTitle>Inventory</SectionTitle>
                 <InventorySection
                   items={character.items}
@@ -378,15 +345,8 @@ export function CharacterSheet() {
                   onChange={(items) => update({ items })}
                   onAttunementChange={(attunementSlots) => update({ attunementSlots })}
                 />
-              </Grid.Col>
-              <Grid.Col span={{ base: 12, sm: 5 }}>
-                <SectionTitle>Currency</SectionTitle>
-                <CurrencySection
-                  currency={character.currency}
-                  onChange={(currency) => update({ currency })}
-                />
-              </Grid.Col>
-            </Grid>
+              </div>
+            </Stack>
           </Tabs.Panel>
 
           <Tabs.Panel value="features">
@@ -405,11 +365,7 @@ export function CharacterSheet() {
           </Tabs.Panel>
 
           <Tabs.Panel value="notes">
-            <SectionTitle>Notes</SectionTitle>
-            <NotesSection
-              notes={character.notes}
-              onChange={(notes) => update({ notes })}
-            />
+            {sheet.draftScope && <NotesSection sheet={sheet} active={activeTab === 'notes'} focused={focused} onWritingFocus={() => setWritingFocus(true)} />}
           </Tabs.Panel>
 
           <Tabs.Panel value="about">
@@ -487,42 +443,16 @@ export function CharacterSheet() {
               </div>
             </Stack>
           </Tabs.Panel>
+          </div>
+          {inlineDetails && <aside className={styles.rail} aria-label="Character vitals"><CharacterDetails {...details} placement="right" /></aside>}
+          </div>
         </Tabs>
-        </div>
-
-        {/* ── Right Sidebar ── */}
-        <div className={styles.sidebarRight}>
-          <SectionTitle>Senses</SectionTitle>
-          <SensesSection
-            abilities={character.abilities}
-            skillProficiencies={character.skillProficiencies}
-            level={character.level}
-          />
-
-          <SectionTitle>Conditions</SectionTitle>
-          <ConditionsSection
-            conditions={character.conditions}
-            edition={character.edition}
-            exhaustionLevel={character.exhaustionLevel}
-            onChange={(conditions) => update({ conditions })}
-            onExhaustionChange={(exhaustionLevel) => update({ exhaustionLevel })}
-          />
-
-          <SectionTitle>Hit Dice</SectionTitle>
-          <HitDiceSection
-            hitDice={character.hitDice}
-            onChange={(hitDice) => update({ hitDice })}
-          />
-
-          <SectionTitle>Death Saves</SectionTitle>
-          <DeathSavesSection
-            deathSaves={character.deathSaves}
-            onChange={(deathSaves) => update({ deathSaves })}
-          />
+        <div className={styles.recovery}><SaveRecoveryPanel sheet={sheet} /></div>
         </div>
       </div>
 
       {/* Passphrase modal for new sheets */}
+      <ClassesEditor character={character} onChange={update} opened={editClasses} onClose={() => setEditClasses(false)} />
       <Modal
         opened={passphraseOpen}
         onClose={() => setPassphraseOpen(false)}

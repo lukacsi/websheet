@@ -1,0 +1,188 @@
+/**
+ * Saved-source reconstruction for AI extraction.
+ *
+ * The browser supplies only saved character/entry/chunk identity plus the
+ * expected chunk fingerprint. The server loads the current saved notes, rebuilds
+ * chunks, context and relevant entities, and derives the scoped cache key.
+ * Extraction source text is kept in memory only; it is never written to the
+ * ledger, logs, or browser-visible error messages.
+ */
+
+import { normalizeNotes } from '../../../src/utils/notes-migration';
+import { analysisCacheKey, selectRelevantEntities } from '../../../src/utils/notes-analysis/cache';
+import { chunkAiDocument, type NoteChunk } from '../../../src/utils/notes-analysis/chunks';
+import { buildEntityIndex, type AnalysisEntity } from '../../../src/utils/notes-analysis/entities';
+import { canonicalJson, sha256Hex } from '../../../src/utils/notes-analysis/hash';
+import type { NoteEntryType } from '../../../src/types/character';
+import { PREVIEW_AI_MODEL } from '../../../src/types/preview-ai';
+import { MAX_TOKENS } from './config';
+
+export interface SavedSourceVersions {
+  promptVersion: string;
+  schemaVersion: string;
+}
+
+export interface SavedSource {
+  characterId: string;
+  entryId: string | null;
+  kind: 'entry' | 'general';
+  entryName: string;
+  entryType: NoteEntryType | null;
+  chunk: NoteChunk;
+  /** Structured context used for the provider payload and the cache identity. */
+  context: {
+    headingPath: string[];
+    before: string;
+    after: string;
+  };
+  relevantEntities: AnalysisEntity[];
+  /** Every current saved entity, used only for reference/duplicate validation. */
+  existingEntities: AnalysisEntity[];
+  sourceFingerprint: string;
+  cacheKey: string;
+}
+
+const MAX_SOURCE_CHARS = 100_000;
+const MAX_RELEVANT_ENTITIES = 50;
+
+export class SourceError extends Error {
+  readonly code: 'source_not_found' | 'source_stale' | 'source_too_large';
+
+  constructor(code: 'source_not_found' | 'source_stale' | 'source_too_large', message: string) {
+    super(message);
+    this.name = 'SourceError';
+    this.code = code;
+  }
+}
+
+export type CharacterLoader = (characterId: string) => Promise<Record<string, unknown> | null>;
+
+export interface LoadSavedSourceInput {
+  characterId: string;
+  entryId: string | null;
+  chunkId: string;
+  expectedFingerprint?: string;
+  versions: SavedSourceVersions;
+}
+
+function truncate(value: string, max: number): string {
+  return value.length > max ? value.slice(0, max) : value;
+}
+
+export async function loadSavedSource(
+  loadCharacter: CharacterLoader,
+  input: LoadSavedSourceInput,
+): Promise<SavedSource> {
+  const record = await loadCharacter(input.characterId);
+  if (!record) {
+    throw new SourceError('source_not_found', 'Saved preview character no longer exists');
+  }
+  const notes = normalizeNotes(record.notes as string | undefined | null);
+  let entryName: string;
+  let entryType: NoteEntryType | null;
+  let sourceText: string;
+  if (input.entryId === null) {
+    entryName = 'General scratchpad';
+    entryType = null;
+    sourceText = notes.general ?? '';
+  } else {
+    const entry = notes.entries.find((candidate) => candidate.id === input.entryId);
+    if (!entry) {
+      throw new SourceError('source_not_found', 'Saved note entry no longer exists');
+    }
+    entryName = entry.name;
+    entryType = entry.type;
+    sourceText = entry.detail ?? '';
+  }
+  if (!sourceText.trim()) {
+    throw new SourceError('source_stale', 'Saved note source is empty');
+  }
+
+  const kind = input.entryId === null ? 'general' : 'entry';
+  const chunks = await chunkAiDocument(sourceText, {
+    characterId: input.characterId,
+    entryId: input.entryId,
+    kind,
+  });
+  const chunk = chunks.find((candidate) => candidate.id === input.chunkId);
+  if (!chunk) {
+    throw new SourceError('source_stale', 'Saved note chunk is no longer current');
+  }
+  if (input.expectedFingerprint !== undefined && chunk.fingerprint !== input.expectedFingerprint) {
+    throw new SourceError('source_stale', 'Saved note content changed');
+  }
+  if (chunk.text.length > MAX_SOURCE_CHARS) {
+    throw new SourceError('source_too_large', 'Saved note chunk exceeds the extraction size bound');
+  }
+
+  const context = {
+    headingPath: chunk.headingPath,
+    before: chunk.contextBefore,
+    after: chunk.contextAfter,
+  };
+  const safeName = truncate(entryName, 200);
+  const contextMaterial = [
+    `entry:${input.entryId ?? 'general'}`,
+    `name:${safeName}`,
+    `type:${entryType ?? 'general'}`,
+    `heading:${context.headingPath.join(' > ').slice(0, 500)}`,
+    `before:${context.before}`,
+    `after:${context.after}`,
+  ].join('\n');
+
+  const entityIndex = buildEntityIndex(notes.entries);
+  const relevantEntities = selectRelevantEntities(
+    `${chunk.text}\n${contextMaterial}`,
+    entityIndex.entities,
+  ).slice(0, MAX_RELEVANT_ENTITIES);
+
+  const analysisKey = await analysisCacheKey({
+    content: chunk.text,
+    context: contextMaterial,
+    entities: relevantEntities,
+    model: PREVIEW_AI_MODEL,
+    settings: {
+      maxTokens: MAX_TOKENS,
+      n: 1,
+      stream: false,
+      enableThinking: false,
+      standardTier: true,
+      responseFormat: 'json_schema.strict',
+    },
+    promptVersion: input.versions.promptVersion,
+    schemaVersion: input.versions.schemaVersion,
+  });
+  // analysisCacheKey intentionally has no character scope. The job/cache key
+  // must add character, entry and chunk scope so suggestions never cross them.
+  const cacheKey = await sha256Hex(
+    canonicalJson({
+      scope: {
+        characterId: input.characterId,
+        entryId: input.entryId,
+        chunkId: chunk.id,
+        chunkFingerprint: chunk.fingerprint,
+        kind,
+      },
+      context: {
+        headingPath: context.headingPath,
+        before: context.before,
+        after: context.after,
+      },
+      analysisKey,
+    }),
+  );
+
+  return {
+    characterId: input.characterId,
+    entryId: input.entryId,
+    kind,
+    entryName: safeName,
+    entryType,
+    chunk,
+    context,
+    relevantEntities,
+    existingEntities: entityIndex.entities,
+    sourceFingerprint: chunk.fingerprint,
+    cacheKey,
+  };
+}

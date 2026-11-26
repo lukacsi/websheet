@@ -9,6 +9,8 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"] },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
@@ -22,5 +24,19 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite.preview.config.ts",
+    "server/**/*.ts",
+    "scripts/preview-dev.ts",
+    "scripts/preview-instance.ts",
+    "scripts/preview-stop.ts",
+    "scripts/check-preview-runtime.ts",
+    "scripts/preview-ai-eval.ts",
+    "scripts/preview-ai-benchmark.ts",
+    "scripts/verify-preview-ai.ts",
+    "scripts/verify-preview-ai-eval.ts",
+    "scripts/verify-preview-ai-benchmark.ts",
+    "scripts/verify-preview-store.ts"
+  ]
 }

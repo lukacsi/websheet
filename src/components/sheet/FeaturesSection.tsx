@@ -1,16 +1,17 @@
 import { useMemo, useEffect, useState } from 'react';
-import { Stack, Text, Loader, TextInput, Divider } from '@mantine/core';
+import { Stack, Text, Loader, TextInput, Divider, Checkbox } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
 import type { CharacterClass, CharacterFeat, Entry } from '@/types';
 import { fetchOne } from '@/api/pocketbase';
-import { fetchClassFeatures, fetchSubclassFeatures } from '@/api/wiki';
+import { useOwnClassFeatures } from '@/hooks/useMulticlassCatalog';
+import { selectedOptionalFeatures } from '@/utils/multiclass-sheet';
 import { useFeats } from '@/hooks/useFeats';
 import {
   isSubclassPlaceholder,
   collectOptionFeatureNames,
   extractEntryText,
 } from '@/utils/features';
-import type { ClassFeatureRecord, RaceTraits, BackgroundFeature } from './features/types';
+import type { RaceTraits, BackgroundFeature } from './features/types';
 import { RaceTraitsAccordion } from './features/RaceTraitsAccordion';
 import { BackgroundFeatureAccordion } from './features/BackgroundFeatureAccordion';
 import { ClassFeaturesAccordion } from './features/ClassFeaturesAccordion';
@@ -30,7 +31,6 @@ interface Props {
 
 export function FeaturesSection({
   classes,
-  level,
   raceId,
   raceName,
   backgroundId,
@@ -39,60 +39,21 @@ export function FeaturesSection({
   featureChoices,
   onFeatureChoicesChange,
 }: Props) {
-  const [classFeatures, setClassFeatures] = useState<ClassFeatureRecord[]>([]);
+  const chosen = selectedOptionalFeatures(featureChoices);
+  const { features: classFeatures, optional, loading, error } = useOwnClassFeatures(classes, chosen);
   const [raceTraits, setRaceTraits] = useState<RaceTraits | null>(null);
   const [bgFeature, setBgFeature] = useState<BackgroundFeature | null>(null);
-  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
 
   const { feats: allFeats, loading: featsLoading } = useFeats();
 
-  // Fetch class features
-  useEffect(() => {
-    const cls = classes[0];
-    if (!cls?.classId) { setClassFeatures([]); return; }
-
-    let cancelled = false;
-    setLoading(true);
-
-    fetchOne<{ name: string; source: string }>('classes', cls.classId)
-      .then(async (classData) => {
-        if (cancelled) return;
-        const features = await fetchClassFeatures(classData.name, classData.source) as unknown as ClassFeatureRecord[];
-
-        if (cls.subclassName) {
-          const subFeatures = await fetchSubclassFeatures(
-            classData.name,
-            classData.source,
-            cls.subclassName,
-          ) as unknown as ClassFeatureRecord[];
-          features.push(...subFeatures);
-        }
-
-        if (!cancelled) {
-          const filtered = features
-            .filter((f) => f.level <= level)
-            .filter((f) => !isSubclassPlaceholder(f))
-            .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
-          setClassFeatures(filtered);
-        }
-      })
-      .catch(() => { if (!cancelled) setClassFeatures([]); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-
-    return () => { cancelled = true; };
-  }, [classes, level]);
-
   // Fetch race traits
   useEffect(() => {
-    if (!raceId) { setRaceTraits(null); return; }
     let cancelled = false;
 
-    fetchOne<{ name: string; traits: Entry[] }>('races', raceId)
+    (raceId ? fetchOne<{ name: string; traits: Entry[] }>('races', raceId) : Promise.resolve(null))
       .then((data) => {
-        if (!cancelled && data.traits?.length) {
-          setRaceTraits({ name: data.name, traits: data.traits });
-        }
+        if (!cancelled) setRaceTraits(data?.traits?.length ? { name: data.name, traits: data.traits } : null);
       })
       .catch(() => { if (!cancelled) setRaceTraits(null); });
 
@@ -101,17 +62,16 @@ export function FeaturesSection({
 
   // Fetch background feature
   useEffect(() => {
-    if (!backgroundId) { setBgFeature(null); return; }
     let cancelled = false;
 
-    fetchOne<{ name: string; feature: { name: string; entries: Entry[] } }>('backgrounds', backgroundId)
+    (backgroundId ? fetchOne<{ name: string; feature: { name: string; entries: Entry[] } }>('backgrounds', backgroundId) : Promise.resolve(null))
       .then((data) => {
         if (cancelled) return;
-        setBgFeature({
+        setBgFeature(data ? {
           name: data.name,
           featureName: data.feature?.name ?? '',
           featureEntries: data.feature?.entries ?? [],
-        });
+        } : null);
       })
       .catch(() => { if (!cancelled) setBgFeature(null); });
 
@@ -125,7 +85,7 @@ export function FeaturesSection({
   );
 
   const visibleFeatures = useMemo(
-    () => classFeatures.filter((f) => !optionFeatureNames.has(f.name)),
+    () => classFeatures.filter((f) => !isSubclassPlaceholder(f) && !optionFeatureNames.has(f.name)),
     [classFeatures, optionFeatureNames],
   );
 
@@ -157,6 +117,12 @@ export function FeaturesSection({
       )}
 
       {loading && <Loader size="sm" />}
+      {error && <Text c="bloodRed">{error}</Text>}
+      {optional.length > 0 && <details><summary>Optional / supplemental features — not granted unless selected</summary><Text size="xs">The legacy catalogue omits variant flags. Base features from another source are conservatively advisory too; select only the options your table uses.</Text><Stack gap="xs" mt="xs">
+        {optional.map((feature) => <div key={feature.id}><Checkbox label={`${feature.className} ${feature.level}: ${feature.name} (${feature.source})`} checked={chosen.includes(feature.id ?? '')}
+          onChange={(event) => onFeatureChoicesChange({ ...featureChoices, 'multiclass:optional-features': event.currentTarget.checked ? [...chosen, feature.id ?? ''] : chosen.filter((id) => id !== feature.id) })} />
+          <Text size="xs">{extractEntryText(feature.entries)}</Text></div>)}
+      </Stack></details>}
 
       {!loading && !hasContent && (
         <Text size="sm" c="parchment.6">Select a class, race, or background to see features.</Text>

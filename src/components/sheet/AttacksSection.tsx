@@ -19,13 +19,13 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
   const { items: allItems } = useItems();
 
   function addBlank() {
-    onChange([...attacks, { name: '', attackBonus: '', damage: '' }]);
+    onChange([...attacks, { playId: crypto.randomUUID(), name: '', attackBonus: '', damage: '' }]);
   }
 
   function addFromWeapon(charItem: CharacterItem) {
     const itemData = allItems.find((i) => i.id === charItem.itemId);
     if (!itemData) {
-      onChange([...attacks, { name: charItem.name, attackBonus: '', damage: '', itemId: charItem.itemId }]);
+      onChange([...attacks, { playId: crypto.randomUUID(), name: charItem.name, attackBonus: '', damage: '', itemId: charItem.itemId }]);
       return;
     }
     const atkBonus = weaponAttackBonus(
@@ -44,6 +44,7 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
         )
       : '';
     onChange([...attacks, {
+      playId: crypto.randomUUID(),
       name: charItem.name,
       attackBonus: atkBonus,
       damage: dmg,
@@ -87,6 +88,7 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
                     <WikiLink tagType="item" name={attack.name} />
                   ) : (
                     <TextInput
+                      aria-label={`Attack ${i + 1} name`}
                       value={attack.name}
                       onChange={(e) => updateAttack(i, { name: e.currentTarget.value })}
                       size="xs"
@@ -97,6 +99,7 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
                 </Table.Td>
                 <Table.Td>
                   <TextInput
+                    aria-label={`${attack.name || `Attack ${i + 1}`} attack bonus`}
                     value={attack.attackBonus}
                     onChange={(e) => updateAttack(i, { attackBonus: e.currentTarget.value })}
                     size="xs"
@@ -108,6 +111,7 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
                 </Table.Td>
                 <Table.Td>
                   <TextInput
+                    aria-label={`${attack.name || `Attack ${i + 1}`} damage and type`}
                     value={attack.damage}
                     onChange={(e) => updateAttack(i, { damage: e.currentTarget.value })}
                     size="xs"
@@ -117,7 +121,7 @@ export function AttacksSection({ attacks, items, abilities, level, onChange }: P
                   />
                 </Table.Td>
                 <Table.Td>
-                  <RemoveButton onClick={() => removeAttack(i)} />
+                  <RemoveButton title={`Remove ${attack.name || `attack ${i + 1}`}`} onClick={() => removeAttack(i)} />
                 </Table.Td>
               </Table.Tr>
             ))}

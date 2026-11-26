@@ -97,7 +97,7 @@ export async function buildCharacter({ form, race, cls, background, subclass }: 
       ...(form.chosenBackgroundLanguages ?? []),
     ],
 
-    spellcastingAbility: cls.spellcastingAbility ?? undefined,
+    spellcastingAbility: cls.spellcastingAbility || undefined,
     spellSlots: {
       max: slotRow,
       used: slotRow.map(() => 0),
@@ -131,6 +131,6 @@ export async function buildCharacter({ form, race, cls, background, subclass }: 
 
     level,
     inspiration: false,
-    notes: '',
+    notes: { entries: [], general: '' },
   };
 }

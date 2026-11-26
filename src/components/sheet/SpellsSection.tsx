@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { Stack, Table, Checkbox, Select, Group, Text, Badge } from '@mantine/core';
-import type { CharacterSpell } from '@/types';
+import { Stack, Table, Checkbox, Select, Group, Text, Badge, Button } from '@mantine/core';
+import type { Character, CharacterClass, CharacterSpell } from '@/types';
+import { assignSpellOrigin, classRowKey } from '@/utils/multiclass';
+import { analyzeMulticlassForSheet } from '@/utils/multiclass-sheet-analysis';
+import { useMulticlassCatalog } from '@/hooks/useMulticlassCatalog';
+import { CustomSpellEditor } from './CustomSpellEditor';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { useSpells } from '@/hooks/useSpells';
 import { RemoveButton } from './RemoveButton';
@@ -17,12 +21,18 @@ const SCHOOL_COLORS: Record<string, string> = {
 
 interface Props {
   spells: CharacterSpell[];
+  classes: CharacterClass[];
+  character: Character;
   onChange: (spells: CharacterSpell[]) => void;
 }
 
-export function SpellsSection({ spells, onChange }: Props) {
+export function SpellsSection({ spells, classes, character, onChange }: Props) {
   const { spells: allSpells, loading } = useSpells();
   const [search, setSearch] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ spell: CharacterSpell; index: number } | null>(null);
+  const catalog = useMulticlassCatalog(classes);
+  const result = analyzeMulticlassForSheet(character, catalog);
+  const profiles = result.status === 'valid' ? result.analysis.classProfiles : [];
 
   const existingIds = new Set(spells.map((s) => s.spellId));
 
@@ -60,7 +70,7 @@ export function SpellsSection({ spells, onChange }: Props) {
   const grouped = new Map<number, (CharacterSpell & { idx: number })[]>();
   spells.forEach((s, idx) => {
     const spell = allSpells.find((a) => a.id === s.spellId);
-    const level = spell?.level ?? 0;
+    const level = s.custom?.level ?? spell?.level ?? 0;
     const list = grouped.get(level) ?? [];
     list.push({ ...s, idx });
     grouped.set(level, list);
@@ -69,8 +79,11 @@ export function SpellsSection({ spells, onChange }: Props) {
 
   return (
     <Stack gap="sm">
+      <Button variant="light" onClick={() => setEditing({ index: -1, spell: { spellId: `custom:${crypto.randomUUID()}`, name: '', prepared: false, source: 'homebrew', custom: { level: 0 } } })}>Add custom spell</Button>
+      {editing && <CustomSpellEditor key={editing.spell.spellId} spell={editing.spell} classes={classes} onClose={() => setEditing(null)} onSave={(spell) => { onChange(editing.index < 0 ? [...spells, spell] : spells.map((current, i) => i === editing.index ? spell : current)); setEditing(null); }} />}
       <Select
         placeholder="Search and add a spell..."
+        aria-label="Search and add a spell"
         data={selectData}
         value={search}
         onChange={addSpell}
@@ -90,7 +103,7 @@ export function SpellsSection({ spells, onChange }: Props) {
             </Text>
             <Table withRowBorders={false} verticalSpacing={2} fz="sm">
               <Table.Tbody>
-                {group.map(({ idx, spellId, name, prepared, alwaysPrepared }) => {
+                {group.map(({ idx, spellId, name, prepared, alwaysPrepared, custom, classKey, source }) => {
                   const spellData = allSpells.find((s) => s.id === spellId);
                   const isCantrip = level === 0;
                   const rowStyle = alwaysPrepared
@@ -109,14 +122,24 @@ export function SpellsSection({ spells, onChange }: Props) {
                           disabled={!!alwaysPrepared}
                           onChange={() => togglePrepared(idx)}
                           title="Prepared"
+                          aria-label={`Prepare ${name}`}
                         />
                       </Table.Td>
                       <Table.Td>
-                        <WikiLink
+                        {custom ? <Button variant="subtle" onClick={() => setEditing({ spell: spells[idx], index: idx })}>{name} · edit</Button> : <WikiLink
                           tagType="spell"
                           name={name}
                           source={spellData?.source}
-                        />
+                        />}
+                        {custom && <details><summary>Description · level {custom.level} · {source}</summary><Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>{custom.description}</Text><Text size="xs">{[custom.castingTime, custom.range, custom.components, custom.duration].filter(Boolean).join(' · ')}</Text><Text size="sm">{custom.higherLevel}</Text></details>}
+                        <Select size="xs" aria-label={`Class for ${name}`} placeholder="Unassigned / legacy" clearable value={classKey ?? null}
+                          data={[...classes.map((row) => ({ value: classRowKey(row), label: `${row.className} ${row.level}` })), ...(classKey && !classes.some((row) => classRowKey(row) === classKey) ? [{ value: classKey, label: 'Former class (preserved)' }] : [])]}
+                          onChange={(key) => onChange(spells.map((spell, i) => {
+                            if (i !== idx) return spell;
+                            const row = classes.find((candidate) => classRowKey(candidate) === key);
+                            return row ? assignSpellOrigin(spell, row) : { ...spell, classKey: undefined };
+                          }))} />
+                        {classKey && level > (profiles.find((profile) => profile.rowId === classKey)?.maxLearnableSpellLevel ?? 9) && <Text size="xs" c="gold">Above own-class learning level; review feature / homebrew exception. Not blocked.</Text>}
                       </Table.Td>
                       <Table.Td w={60}>
                         {spellData && (

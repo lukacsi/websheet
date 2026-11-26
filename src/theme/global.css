@@ -2,19 +2,25 @@
 
 :root {
   color-scheme: dark;
+  --journal-rule: rgba(201, 173, 127, 0.16);
+  --journal-wash: rgba(201, 173, 127, 0.07);
 }
+
+.mantine-Notifications-root[data-position^='bottom'] { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+
+[hidden] { display: none !important; }
 
 body {
   background-color: var(--mantine-color-dark-9);
   color: var(--mantine-color-parchment-2);
   margin: 0;
-  /* Subtle noise texture — breaks the flat digital feel */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='transparent'/%3E%3Crect width='1' height='1' x='1' y='0' fill='rgba(255,255,255,0.012)'/%3E%3Crect width='1' height='1' x='3' y='2' fill='rgba(255,255,255,0.008)'/%3E%3Crect width='1' height='1' x='0' y='3' fill='rgba(255,255,255,0.015)'/%3E%3C/svg%3E");
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: lining-nums;
 }
 
 /* Warm focus ring */
 *:focus-visible {
-  outline: 2px solid rgba(191, 157, 100, 0.5) !important;
+  outline: 2px solid var(--mantine-color-gold-3) !important;
   outline-offset: 2px;
 }
 
@@ -34,9 +40,19 @@ a {
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  a.mantine-Card-root:hover {
-    transform: translateY(-1px);
-  }
+  a.mantine-Card-root:hover, button.mantine-Card-root:hover { background-color: var(--mantine-color-dark-6) !important; }
+}
+
+.mantine-Tabs-tab[data-active] { color: var(--mantine-color-gold-2); border-color: var(--mantine-color-gold-4); }
+.mantine-Table-tr:hover { background-color: var(--journal-wash); }
+.mantine-Select-option[data-highlighted] { background-color: var(--journal-wash); }
+.mantine-Select-option[data-selected] { background-color: var(--mantine-color-inkBrown-9); }
+.mantine-Popover-dropdown, .mantine-Menu-dropdown { background: var(--mantine-color-dark-7); border-color: var(--mantine-color-dark-4); }
+.mantine-Input-input { transition-property: border-color, background-color; }
+.mantine-Button-root, .mantine-Input-input, .mantine-SegmentedControl-label { font-variant-numeric: lining-nums tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
 /* Scrollbar styling */
@@ -61,4 +77,19 @@ a {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--mantine-color-inkBrown-8) var(--mantine-color-dark-9);
+}
+
+/* Keyboard hint chips used in outline hint text */
+kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-family: var(--mantine-font-family-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mantine-color-gold-3);
+  background-color: var(--mantine-color-dark-6);
+  border: 1px solid var(--mantine-color-inkBrown-8);
+  border-radius: 3px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
 }

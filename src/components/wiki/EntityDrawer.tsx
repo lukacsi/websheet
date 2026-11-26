@@ -14,11 +14,7 @@ function DrawerContent({ target }: { target: WikiTarget }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setData(null);
-
-    lookupEntity(target.tagType, target.name, target.source).then(result => {
+    lookupEntity(target.tagType, target.name, target.source, target.edition).then(result => {
       if (cancelled) return;
       setData(result);
       if (!result) setError('Not found');
@@ -30,7 +26,7 @@ function DrawerContent({ target }: { target: WikiTarget }) {
     });
 
     return () => { cancelled = true; };
-  }, [target.tagType, target.name, target.source]);
+  }, [target.tagType, target.name, target.source, target.edition]);
 
   if (loading) return <Loader size="sm" mx="auto" mt="xl" />;
 
@@ -80,7 +76,7 @@ export function EntityDrawer() {
             </ActionIcon>
           )}
           {current && (
-            <Text fw={700} size="lg">{current.name}</Text>
+            <Drawer.Title><Text component="span" fw={700} size="lg">{current.name}</Text></Drawer.Title>
           )}
         </Group>
         <ActionIcon variant="subtle" onClick={close} aria-label="Close">
@@ -92,7 +88,7 @@ export function EntityDrawer() {
       <ScrollArea style={{ flex: 1 }} p="md">
         {current && (
           <DrawerContent
-            key={`${stack.length}::${current.tagType}::${current.name}::${current.source ?? ''}`}
+            key={`${stack.length}::${current.tagType}::${current.name}::${current.source ?? ''}::${current.edition ?? ''}`}
             target={current}
           />
         )}

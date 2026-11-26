@@ -55,6 +55,7 @@ function PointBuyRow({
         <Group gap="xs" wrap="nowrap">
           <ActionIcon
             size="sm"
+            aria-label={`Decrease ${ABILITY_NAMES[ability]}`}
             variant="subtle"
             disabled={!canDecrement(scores, ability)}
             onClick={() => onChange({ ...scores, [ability]: value - 1 })}
@@ -64,6 +65,7 @@ function PointBuyRow({
           <Text w={24} ta="center" fw={600}>{value}</Text>
           <ActionIcon
             size="sm"
+            aria-label={`Increase ${ABILITY_NAMES[ability]}`}
             variant="subtle"
             disabled={!canIncrement(scores, ability)}
             onClick={() => onChange({ ...scores, [ability]: value + 1 })}
@@ -111,6 +113,7 @@ function StandardArrayRow({
       <Table.Td>
         <Select
           data={options}
+          aria-label={`Assign ${ABILITY_NAMES[ability]}`}
           value={String(scores[ability])}
           onChange={v => v && onChange({ ...scores, [ability]: Number(v) })}
           size="xs"
@@ -148,6 +151,7 @@ function ManualRow({
         <Group gap="xs" wrap="nowrap">
           <ActionIcon
             size="sm"
+            aria-label={`Decrease ${ABILITY_NAMES[ability]}`}
             variant="subtle"
             disabled={value <= 3}
             onClick={() => onChange({ ...scores, [ability]: value - 1 })}
@@ -157,6 +161,7 @@ function ManualRow({
           <Text w={24} ta="center" fw={600}>{value}</Text>
           <ActionIcon
             size="sm"
+            aria-label={`Increase ${ABILITY_NAMES[ability]}`}
             variant="subtle"
             disabled={value >= 18}
             onClick={() => onChange({ ...scores, [ability]: value + 1 })}
@@ -194,6 +199,7 @@ export function AbilityScoreAllocator({
         </Group>
       )}
 
+      <Table.ScrollContainer minWidth={450}>
       <Table withTableBorder withColumnBorders verticalSpacing="xs" horizontalSpacing="sm">
         <Table.Thead>
           <Table.Tr>
@@ -247,6 +253,7 @@ export function AbilityScoreAllocator({
           })}
         </Table.Tbody>
       </Table>
+      </Table.ScrollContainer>
 
       {method === 'pointBuy' && (
         <Text size="xs" c="parchment.6">

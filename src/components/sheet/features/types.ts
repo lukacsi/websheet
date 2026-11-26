@@ -1,11 +1,12 @@
 import type { Entry } from '@/types';
 
 export interface ClassFeatureRecord {
-  id: string;
+  id?: string;
   name: string;
   level: number;
   entries: Entry[];
-  isSubclassFeature: boolean;
+  isSubclassFeature?: boolean;
+  className?: string;
   subclassName?: string;
 }
 

@@ -35,6 +35,7 @@ export function ConditionsSection({ conditions, edition, exhaustionLevel = 0, on
           {c === 'exhaustion' && hasExhaustion && onExhaustionChange && (
             <Group gap={2} wrap="nowrap">
               <NumberInput
+                aria-label="Exhaustion level"
                 value={exhaustionLevel}
                 onChange={(v) => onExhaustionChange(numOrDefault(v, 0))}
                 min={0}

@@ -3,6 +3,24 @@ import type { AbilityKey } from './ability';
 
 export type CasterProgression = 'full' | '1/2' | '1/3' | 'pact' | 'artificer' | null;
 
+/** PocketBase text columns are raw: blank/null/unknown values must be validated at use sites. */
+export type CatalogAbilityField = string | null;
+
+/** A class table group as imported from 5e.tools; cells are untrusted JSON. */
+export interface ClassTableGroup {
+  colLabels?: string[];
+  rows?: unknown[][];
+}
+
+/** One AND-group of ability minimums (catalog shape, e.g. `{ dex: 13, wis: 13 }`). */
+export type AbilityRequirementGroup = Partial<Record<AbilityKey, number>>;
+
+/** Catalog prerequisites may be a flat AND group or explicit OR/AND groups. */
+export type MulticlassRequirement =
+  | AbilityRequirementGroup
+  | { or: AbilityRequirementGroup[] }
+  | { and: AbilityRequirementGroup[] };
+
 export interface ClassFeature {
   id?: string;
   name: string;
@@ -12,6 +30,7 @@ export interface ClassFeature {
   level: number;
   entries: Entry[];
   isSubclassFeature?: boolean;
+  isClassFeatureVariant?: boolean;
   subclassName?: string;
 }
 
@@ -33,7 +52,7 @@ export interface Subclass {
   classSource: string;
   edition?: Edition;
   features: string[];
-  spellcastingAbility?: AbilityKey;
+  spellcastingAbility?: CatalogAbilityField;
   /** Full additionalSpells array — single entry for most, multiple for variant subclasses */
   additionalSpells?: SubclassAdditionalSpells[];
 }
@@ -46,7 +65,7 @@ export interface Class {
   hitDie: number;
   primaryAbility: AbilityKey[];
   savingThrows: AbilityKey[];
-  spellcastingAbility?: AbilityKey;
+  spellcastingAbility?: AbilityKey | '' | null;
   casterProgression: CasterProgression;
   armorProficiencies: string[];
   weaponProficiencies: string[];
@@ -58,12 +77,13 @@ export interface Class {
   subclassTitle: string;
   subclasses: Subclass[];
   multiclassing?: {
-    requirements: Record<AbilityKey, number>;
+    requirements?: MulticlassRequirement;
     proficienciesGained: {
       armor?: string[];
       weapons?: string[];
       tools?: string[];
-      skills?: { from: Skill[]; count: number };
+      toolProficiencies?: unknown;
+      skills?: { from: Skill[]; count: number } | unknown[];
     };
   };
   /** Cantrips known per level (index 0 = level 1) */
@@ -72,4 +92,6 @@ export interface Class {
   preparedSpellsProgression?: number[];
   /** Spell slots per level — each row is [1st, 2nd, ..., 9th] */
   spellSlotProgression?: number[][];
+  /** 5e.tools class tables; Pact (Warlock) data lives here, not in typed progressions. */
+  classTableGroups?: ClassTableGroup[];
 }

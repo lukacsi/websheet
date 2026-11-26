@@ -1,0 +1,88 @@
+import { useRef, useState } from 'react';
+import { Badge, Button, Checkbox, Group, Modal, Select, Stack, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
+import type { useCharacterSheet } from '@/hooks/useCharacterSheet';
+import { useNotesAi } from '@/hooks/useNotesAi';
+import type { NoteEntry } from '@/types/character';
+import type { PreviewAiAcceptedDelta, PreviewAiEntityRef, PreviewAiJob, PreviewAiStatus } from '@/types/preview-ai';
+import { ALL_NOTE_TYPES, NOTE_TYPE_CONFIG } from './notes-types';
+import styles from './NotesAiPanel.module.css';
+
+const statusLabels = {
+  not_configured: 'Not configured', ready: 'Ready', budget_exhausted: 'Monthly allowance used',
+  provider_overrun_blocked: 'Paused after provider overrun', accounting_error: 'Allowance check unavailable',
+} satisfies Record<PreviewAiStatus['status'], string>;
+const jobLabels = {
+  queued: 'Waiting to analyze', running: 'Analyzing saved text', review: 'Ready to review',
+  failed: 'Analysis failed', cancelled: 'Analysis cancelled', stale: 'Source changed — analyze again',
+  budget_blocked: 'Blocked by allowance', dismissed: 'Dismissed',
+} satisfies Record<PreviewAiJob['state'], string>;
+
+function referenceName(reference: PreviewAiEntityRef, entries: NoteEntry[], proposals: { tempId: string; name: string }[]): string {
+  switch (reference.ref) {
+    case 'source': return 'Source entry';
+    case 'existing': return entries.find((entry) => entry.id === reference.id)?.name ?? reference.id;
+    case 'new': return proposals.find((entry) => entry.tempId === reference.tempId)?.name ?? reference.tempId;
+  }
+}
+export function NotesAiPanel({ sheet, entryId, active }: { sheet: ReturnType<typeof useCharacterSheet>; entryId: string | null; active: boolean }) {
+  const ai = useNotesAi(sheet, entryId, active);
+  const reviewTrigger = useRef<HTMLButtonElement>(null);
+  const jobs = ai.jobs.filter((job) => job.entryId === entryId);
+  return <section aria-label="AI suggestions" className={styles.panel}>
+    <Group gap="xs" justify="space-between"><Text component="h3" className={styles.heading}>AI suggestions</Text><Badge variant="light">{ai.status?.status === 'not_configured' ? 'Off' : ai.status?.characterConsent ? 'Opted in' : 'Off'}</Badge></Group>
+    <Text size="sm" c="parchment.3" mt="xs">{!ai.preview ? 'AI is available only in the isolated preview.' : !sheet.savedId ? 'Create this character before enabling AI.' : ai.status?.status === 'not_configured' ? 'Not configured — AI is off. Writing, saving and automatic name links work without it. No browser key is needed.' : 'Optional extraction from saved chunks. Suggestions are evidence-backed, not canonical facts. Review every addition.'}</Text>
+    {ai.preview && sheet.savedId && !ai.status && !ai.error && <Text size="sm" role="status">Checking AI availability…</Text>}
+    {ai.status?.configured && <div className={styles.controls}>
+      <Checkbox label="Allow AI for this character" checked={ai.status.characterConsent ?? false} disabled={ai.busy} onChange={(event) => ai.consent(event.currentTarget.checked)} />
+      {ai.status.budget && <Text size="sm" mt="xs">App allowance: ${(ai.status.budget.remainingMicros / 1e6).toFixed(2)} remaining · $1 / UTC month. Reservations are conservative, not a provider invoice.</Text>}
+      <Text size="sm" role="status">{statusLabels[ai.status.status]}</Text>
+      {sheet.saveStatus.state !== 'saved' && <Text size="sm">Save your notes before analyzing or reviewing additions.</Text>}
+      <Button className={styles.button} variant="light" disabled={!ai.enabled || ai.busy || ai.submitting || sheet.saveStatus.state !== 'saved'} onClick={ai.analyze}>Analyze saved entry</Button>
+      {ai.submitting && <><Button mt="sm" variant="subtle" onClick={ai.stopSubmissions}>Stop future submissions</Button><Text size="xs">Already-started requests may still finish and be billed. Stopping does not refund them.</Text></>}
+    </div>}
+    {ai.error && <Text role="alert" c="red.3" size="sm">{ai.error}</Text>}
+    {ai.preview && sheet.savedId && <Button variant="subtle" onClick={ai.refresh} disabled={ai.busy}>Refresh AI status</Button>}
+    <Text size="sm" c="parchment.3" className={styles.warning}>AI suggestions are not verified facts. Check names and saved-source evidence before applying; exact quotes do not prove the interpretation.</Text>
+    {!jobs.length && ai.status?.configured && !ai.error && <Text size="sm" c="parchment.3">No analysis results for this entry yet.</Text>}
+    <Stack gap="sm">{jobs.map((job) => <details className={styles.job} key={job.id} open={job.state === 'review' && !job.accepted}>
+      <summary className={styles.summary}>{jobLabels[job.state]}{job.accepted ? ' · opened for review' : ''}{job.cacheHit ? ' · reused result' : ''}</summary>
+      {job.error && <Text role="alert" c="red.3" size="sm">{job.error.code}: {job.error.message}</Text>}
+      {job.state === 'review' && !job.error && job.proposals && !job.proposals.newEntities.length && !job.proposals.relations.length && <Text size="sm">Analysis completed. No additions suggested for this saved text.</Text>}
+      {job.proposals && <Stack gap="xs">
+        {job.proposals.newEntities.map((entity) => <div className={styles.proposal} key={entity.tempId}><Text fw={600}>{entity.name}</Text><Text size="xs" c="gold.2">{NOTE_TYPE_CONFIG[entity.type].label}</Text><Text size="sm">{entity.detail}</Text>{entity.evidence.length > 0 && <Text size="xs" c="parchment.3" mt="xs">Exact saved-source quotes</Text>}{entity.evidence.map((evidence, index) => <blockquote className={styles.quote} key={index}>{evidence.quote}</blockquote>)}</div>)}
+        {job.proposals.relations.map((relation, index) => <div className={styles.proposal} key={index}><Text size="sm">{referenceName(relation.from, sheet.character.notes.entries, job.proposals?.newEntities ?? [])} → {relation.kind.replaceAll('_', ' ')} → {referenceName(relation.to, sheet.character.notes.entries, job.proposals?.newEntities ?? [])}</Text>{relation.evidence.length > 0 && <Text size="xs" c="parchment.3" mt="xs">Exact saved-source quotes</Text>}{relation.evidence.map((evidence, i) => <blockquote className={styles.quote} key={i}>{evidence.quote}</blockquote>)}</div>)}
+      </Stack>}
+      <Group gap="xs" mt="sm" className={styles.actions}>
+        {job.state === 'review' && <Button disabled={ai.busy || sheet.saveStatus.state !== 'saved'} onClick={(event) => { reviewTrigger.current = event.currentTarget; ai.accept(job); }}>Review / edit additions</Button>}
+        {(job.state === 'queued' || job.state === 'running') ? <Button variant="subtle" onClick={() => ai.action(job, 'cancel')}>Cancel</Button>
+          : job.state !== 'dismissed' && <Button variant="subtle" onClick={() => ai.action(job, 'dismiss')}>Dismiss</Button>}
+      </Group>
+    </details>)}</Stack>
+    <Modal opened={!!ai.pending} onClose={ai.closeReview} returnFocus={false} onExitTransitionEnd={() => reviewTrigger.current?.focus()} title="Review additions · nothing is saved yet" size="lg" classNames={{ body: styles.reviewBody, title: styles.modalTitle }}>
+      {ai.pending && <DeltaReview key={ai.pending.acceptedJobId} delta={ai.pending} busy={ai.busy} onApply={ai.apply} />}
+      <Button variant="subtle" fullWidth mt="sm" className={styles.button} onClick={ai.closeReview}>Close without applying</Button>
+      {ai.error && <Text role="alert" c="red.3">{ai.error}</Text>}
+    </Modal>
+  </section>;
+}
+
+function DeltaReview({ delta, busy, onApply }: { delta: PreviewAiAcceptedDelta; busy: boolean; onApply: (chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>) => void }) {
+  const [chosen, setChosen] = useState(new Set(delta.newEntries.map((entry) => entry.id)));
+  const [edits, setEdits] = useState(new Map<string, Partial<NoteEntry>>());
+  const [links, setLinks] = useState(new Set(delta.links.map((_, index) => index)));
+  function edit(id: string, patch: Partial<NoteEntry>) { setEdits((current) => new Map(current).set(id, { ...current.get(id), ...patch })); }
+  return <Stack>
+    <Text size="sm">Choose and edit proposed entries. Only these additions are merged into your latest notes. Existing facts, prose and hierarchy are never replaced.</Text>
+    {delta.newEntries.map((entry) => <fieldset key={entry.id} className={styles.reviewEntry}><legend>{entry.name}</legend><Stack gap="sm">
+      <Checkbox label={`Include ${entry.name}`} checked={chosen.has(entry.id)} onChange={(event) => { const next = new Set(chosen); if (event.currentTarget.checked) next.add(entry.id); else next.delete(entry.id); setChosen(next); }} />
+      <TextInput label="Suggested name" value={edits.get(entry.id)?.name ?? entry.name} onChange={(event) => edit(entry.id, { name: event.currentTarget.value })} />
+      <Select label="Suggested type" value={edits.get(entry.id)?.type ?? entry.type} data={ALL_NOTE_TYPES.map((type) => ({ value: type, label: NOTE_TYPE_CONFIG[type].label }))} onChange={(value) => { const type = ALL_NOTE_TYPES.find((candidate) => candidate === value); if (type) edit(entry.id, { type }); }} />
+      <Textarea label="Suggested detail" autosize minRows={4} maxRows={12} value={edits.get(entry.id)?.detail ?? entry.detail} onChange={(event) => edit(entry.id, { detail: event.currentTarget.value })} />
+      <TagsInput label="Suggested aliases" value={edits.get(entry.id)?.aliases ?? entry.aliases ?? []} onChange={(aliases) => edit(entry.id, { aliases })} />
+      <TagsInput label="Suggested tags" value={edits.get(entry.id)?.tags ?? entry.tags ?? []} onChange={(tags) => edit(entry.id, { tags })} />
+    </Stack></fieldset>)}
+    {delta.links.map((link, index) => <Checkbox key={index} label={`Include relation: ${delta.newEntries.find((entry) => entry.id === link.sourceId)?.name ?? 'Existing source'} → ${link.kind} → ${delta.newEntries.find((entry) => entry.id === link.targetId)?.name ?? 'Existing target'}`} checked={links.has(index)} onChange={(event) => { const next = new Set(links); if (event.currentTarget.checked) next.add(index); else next.delete(index); setLinks(next); }} />)}
+    <Text size="sm" c="parchment.3">Selected: {chosen.size} entries · {links.size} relations. Relations to excluded entries are skipped.</Text>
+    <Button className={styles.button} disabled={busy} onClick={() => onApply(chosen, edits, links)}>Apply chosen additions to latest notes</Button>
+  </Stack>;
+}

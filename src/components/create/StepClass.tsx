@@ -97,20 +97,22 @@ export function StepClass() {
   const [loadingFeatures, setLoadingFeatures] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- changing class resets the catalogue view before its asynchronous read
     if (!cls) { setFeatures([]); return; }
     setLoadingFeatures(true);
     fetchClassFeatures(cls.name, cls.source)
       .then(f => setFeatures(f as unknown as ClassFeature[]))
       .finally(() => setLoadingFeatures(false));
-  }, [cls?.name, cls?.source]);
+  }, [cls]);
 
   // Fetch subclass features when subclass is selected
   const selectedSubclass = subclasses.find(sc => sc.id === subclassId);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- changing subclass clears the previous catalogue view
     if (!cls || !selectedSubclass) { setSubclassFeatures([]); return; }
     fetchSubclassFeatures(cls.name, cls.source, selectedSubclass.shortName)
       .then(f => setSubclassFeatures(f as unknown as ClassFeature[]));
-  }, [cls?.name, cls?.source, selectedSubclass?.shortName]);
+  }, [cls, selectedSubclass]);
 
   const selectData = classes.map(c => ({
     value: c.id,
@@ -277,9 +279,10 @@ export function StepClass() {
                 from={cls.skillChoices.from}
                 count={cls.skillChoices.count}
                 chosen={chosenSkills as Skill[]}
-                onChange={s => setValue('chosenSkills', s)}
+                onChange={s => setValue('chosenSkills', s, { shouldValidate: true })}
                 alreadyProficient={alreadyProficient}
               />
+              {errors.chosenSkills && <Text role="alert" size="sm" c="bloodRed.2">{errors.chosenSkills.message}</Text>}
             </>
           )}
 

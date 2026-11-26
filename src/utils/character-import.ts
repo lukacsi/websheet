@@ -1,10 +1,100 @@
-import type { Character } from '@/types';
+import type { Character, CharacterNotes } from '@/types';
+import { normalizeNotes } from './notes-migration';
 
 /** PocketBase metadata fields to strip on export */
 const PB_FIELDS = ['id', 'collectionId', 'collectionName', 'created', 'updated', 'createdAt', 'updatedAt'];
 
 /** Sensitive fields to strip on export */
 const SENSITIVE_FIELDS = ['passphraseHash'];
+
+/**
+ * Explicit network payload whitelist. `id`, PB timestamps and PB system fields
+ * never travel back on create/update; every Character field (including additive
+ * multiclass/notes metadata) is preserved as-is.
+ */
+export const CHARACTER_PAYLOAD_FIELDS = [
+  'name',
+  'passphraseHash',
+  'edition',
+  'playerName',
+  'raceId',
+  'raceName',
+  'subraceId',
+  'subraceName',
+  'backgroundId',
+  'backgroundName',
+  'classes',
+  'alignment',
+  'abilities',
+  'hp',
+  'maxHp',
+  'tempHp',
+  'ac',
+  'speed',
+  'initiative',
+  'proficiencyBonus',
+  'deathSaves',
+  'hitDice',
+  'conditions',
+  'exhaustionLevel',
+  'savingThrowProficiencies',
+  'skillProficiencies',
+  'skillExpertise',
+  'armorProficiencies',
+  'weaponProficiencies',
+  'toolProficiencies',
+  'languages',
+  'spellcastingAbility',
+  'spellSlots',
+  'spells',
+  'items',
+  'currency',
+  'attunementSlots',
+  'attacks',
+  'actionUsed',
+  'bonusActionUsed',
+  'reactionUsed',
+  'movementUsed',
+  'pinnedCombatFeatures',
+  'pinnedCombatSpells',
+  'featureIds',
+  'featureChoices',
+  'feats',
+  'resources',
+  'personalityTraits',
+  'ideals',
+  'bonds',
+  'flaws',
+  'appearance',
+  'backstory',
+  'alliesAndOrganizations',
+  'additionalFeaturesAndTraits',
+  'level',
+  'xp',
+  'inspiration',
+  'notes',
+  'portraitUrl',
+] as const satisfies readonly (keyof Character)[];
+
+/** Character → PocketBase payload (stringifies notes for the text column). Use at every createRecord/updateRecord site. */
+export function serializeCharacter(char: Character): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  for (const field of CHARACTER_PAYLOAD_FIELDS) {
+    const value = char[field];
+    if (value !== undefined) payload[field] = value;
+  }
+  payload.notes = JSON.stringify(char.notes);
+  return payload;
+}
+
+/** PocketBase record → Character (normalizes notes from string/legacy shapes via normalizeNotes). */
+export function deserializeCharacter(raw: Record<string, unknown>): Character {
+  const { notes: rawNotes, ...rest } = raw as Partial<Character> & { notes?: unknown };
+  const notes: CharacterNotes = normalizeNotes(
+    rawNotes as string | CharacterNotes | undefined | null,
+  );
+  return { ...(rest as Character), notes };
+}
 
 /** Export a character as a clean JSON string (strips PB metadata and sensitive fields) */
 export function exportCharacter(char: Character): string {
@@ -38,7 +128,7 @@ export function importCharacter(json: string): Character {
   // Remove passphrase hash — imported characters are unprotected
   delete parsed.passphraseHash;
 
-  return parsed as Character;
+  return deserializeCharacter(parsed);
 }
 
 /** Trigger a JSON file download in the browser */

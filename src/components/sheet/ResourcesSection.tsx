@@ -23,7 +23,7 @@ export function ResourcesSection({ resources, onChange }: Props) {
   }
 
   function addResource() {
-    onChange([...resources, { name: '', max: 1, used: 0, resetsOn: 'long' }]);
+    onChange([...resources, { playId: crypto.randomUUID(), name: '', max: 1, used: 0, resetsOn: 'long' }]);
   }
 
   function removeResource(index: number) {
@@ -48,6 +48,7 @@ export function ResourcesSection({ resources, onChange }: Props) {
               <Table.Tr key={i} style={r.used >= r.max && r.max > 0 ? { opacity: 0.5 } : undefined}>
                 <Table.Td>
                   <TextInput
+                    aria-label={`Resource ${i + 1} name`}
                     value={r.name}
                     onChange={(e) => updateResource(i, { name: e.currentTarget.value })}
                     size="xs"
@@ -57,10 +58,10 @@ export function ResourcesSection({ resources, onChange }: Props) {
                 </Table.Td>
                 <Table.Td>
                   <NumberInput
+                    aria-label={`${r.name || `Resource ${i + 1}`} uses spent`}
                     value={r.used}
                     onChange={(v) => updateResource(i, { used: numOrDefault(v, 0) })}
                     min={0}
-                    max={r.max}
                     size="xs"
                     w={45}
                     variant="unstyled"
@@ -69,6 +70,7 @@ export function ResourcesSection({ resources, onChange }: Props) {
                 </Table.Td>
                 <Table.Td>
                   <NumberInput
+                    aria-label={`${r.name || `Resource ${i + 1}`} maximum uses`}
                     value={r.max}
                     onChange={(v) => updateResource(i, { max: numOrDefault(v, 1) })}
                     min={0}
@@ -80,6 +82,7 @@ export function ResourcesSection({ resources, onChange }: Props) {
                 </Table.Td>
                 <Table.Td>
                   <Select
+                    aria-label={`${r.name || `Resource ${i + 1}`} reset timing`}
                     value={r.resetsOn}
                     onChange={(v) => updateResource(i, { resetsOn: (v ?? 'long') as TrackedResource['resetsOn'] })}
                     data={RESET_OPTIONS}
@@ -89,7 +92,7 @@ export function ResourcesSection({ resources, onChange }: Props) {
                   />
                 </Table.Td>
                 <Table.Td>
-                  <RemoveButton onClick={() => removeResource(i)} />
+                  <RemoveButton title={`Remove ${r.name || `resource ${i + 1}`}`} onClick={() => removeResource(i)} />
                 </Table.Td>
               </Table.Tr>
             ))}

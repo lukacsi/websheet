@@ -6,45 +6,6 @@ import { lookupEntity } from '@/api/wiki';
 import { useWikiDrawer } from './WikiDrawerContext';
 import { EntryRenderer } from '@/components/create/EntryRenderer';
 
-const TAG_COLORS: Partial<Record<EntityTagType, string>> = {
-  spell: 'violet',
-  item: 'teal',
-  class: 'orange',
-  subclass: 'orange',
-  classFeature: 'orange',
-  subclassFeature: 'orange',
-  feat: 'yellow',
-  condition: 'red',
-  disease: 'red',
-  skill: 'blue',
-  race: 'cyan',
-  background: 'grape',
-  variantrule: 'gray',
-  action: 'blue',
-  creature: 'green',
-  optfeature: 'orange',
-  deity: 'yellow',
-  language: 'indigo',
-  sense: 'lime',
-  reward: 'yellow',
-  table: 'gray',
-  card: 'pink',
-  deck: 'pink',
-  vehicle: 'teal',
-  vehupgrade: 'teal',
-  hazard: 'red',
-  trap: 'red',
-  object: 'gray',
-  facility: 'cyan',
-  charoption: 'grape',
-  cult: 'red',
-  boon: 'yellow',
-  psionic: 'indigo',
-  recipe: 'lime',
-  itemProperty: 'teal',
-  itemMastery: 'teal',
-};
-
 interface WikiLinkProps {
   tagType: EntityTagType;
   name: string;
@@ -120,7 +81,7 @@ export function WikiLink({ tagType, name, source, displayText, size = 'sm' }: Wi
           <Anchor
             component="span"
             size={size}
-            c={TAG_COLORS[tagType] ?? 'parchment.5'}
+            c="gold.2"
             td="underline dotted"
           >
             {displayText || name}

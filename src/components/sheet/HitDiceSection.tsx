@@ -51,7 +51,7 @@ export function HitDiceSection({ hitDice, onChange }: Props) {
             <NumberInput
               value={hd.used}
               onChange={(v) => updateDie(i, { used: numOrDefault(v, 0) })}
-              min={0} max={hd.total} size="xs" w={50}
+              min={0} size="xs" w={50}
               label="used" styles={centeredInputStyles}
             />
           </Group>
@@ -60,7 +60,7 @@ export function HitDiceSection({ hitDice, onChange }: Props) {
       {hitDice.length === 0 && (
         <Text size="sm" c="parchment.6" fs="italic">No hit dice — add from class</Text>
       )}
-      <ActionIcon size="sm" variant="light" onClick={addDie} title="Add hit die type">
+      <ActionIcon size="sm" variant="light" onClick={addDie} title="Add hit die type" aria-label="Add hit die type">
         +
       </ActionIcon>
     </Stack>

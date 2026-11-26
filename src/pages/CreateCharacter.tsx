@@ -6,7 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { notifications } from '@mantine/notifications';
 import { IconAlertCircle } from '@tabler/icons-react';
 import type { WizardFormData } from '@/types/wizard';
-import { wizardSchema, WIZARD_DEFAULTS, STEP_FIELDS } from '@/types/wizard';
+import { createWizardSchema, WIZARD_DEFAULTS, STEP_FIELDS } from '@/types/wizard';
+import { useClasses } from '@/hooks/useClasses';
 import { useCreateCharacter } from '@/hooks/useCreateCharacter';
 import { StepBasics } from '@/components/create/StepBasics';
 import { StepClass } from '@/components/create/StepClass';
@@ -24,18 +25,19 @@ export function CreateCharacter() {
   const [passphraseError, setPassphraseError] = useState('');
   const navigate = useNavigate();
   const { createCharacter, saving, error: saveError } = useCreateCharacter();
+  const { classes } = useClasses();
 
   const methods = useForm<WizardFormData>({
     defaultValues: WIZARD_DEFAULTS,
-    resolver: zodResolver(wizardSchema) as unknown as Resolver<WizardFormData>,
-    mode: 'onTouched',
+    resolver: zodResolver(createWizardSchema(classes)) as unknown as Resolver<WizardFormData>,
+    mode: 'onChange',
   });
 
   const { trigger, setValue, getValues } = methods;
 
   async function handleNext() {
     const fieldsToValidate = STEP_FIELDS[active];
-    const valid = await trigger(fieldsToValidate);
+    const valid = await trigger(fieldsToValidate, { shouldFocus: true });
     if (valid) {
       setActive(prev => Math.min(prev + 1, 5));
     }
@@ -91,6 +93,7 @@ export function CreateCharacter() {
       <Title order={2} mb="lg">Create Character</Title>
 
       <Stepper
+        visibleFrom="sm"
         active={active}
         onStepClick={setActive}
         allowNextStepsSelect={false}
@@ -102,6 +105,7 @@ export function CreateCharacter() {
           <Stepper.Step key={i} label={label} />
         ))}
       </Stepper>
+      <Text hiddenFrom="sm" role="status" mb="lg" fw={600}>Step {active + 1} of {STEP_LABELS.length} · {STEP_LABELS[active]}</Text>
 
       <Paper p="md" style={cardStyle} pb={60}>
         <FormProvider {...methods}>

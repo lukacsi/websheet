@@ -1,0 +1,89 @@
+.workspace { --journal-border: var(--journal-rule); --journal-surface: var(--mantine-color-dark-8); --journal-paper: var(--mantine-color-dark-7); --journal-ink: var(--mantine-color-parchment-1); --journal-accent: var(--mantine-color-gold-2); --journal-touch: 2.5rem; --journal-context: clamp(16rem,24vw,22rem); --journal-canvas-height: clamp(16rem,calc(100dvh - 34rem),48rem); display: grid; grid-template-columns:minmax(0,1fr); gap:var(--mantine-spacing-sm); color:var(--journal-ink); min-width:0; }
+.workspace [hidden] { display: none !important; }
+.workspaceHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mantine-spacing-md); min-width: 0; }
+.workspaceHeader h2 { margin: 0; font-size: var(--mantine-font-size-lg); }
+.workspaceGrid, .outlinePage, .workspace > p { grid-column: 1 / -1; }
+.workspaceHeader { border-bottom:1px solid var(--journal-rule); }
+.workspaceGrid { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; overflow:hidden; background:var(--journal-paper); border:1px solid var(--journal-rule); border-radius:.25rem; }
+.withContext { grid-template-columns:minmax(0,1fr) var(--journal-context); }
+.navigation, .context { min-width: 0; padding: var(--mantine-spacing-md); background: var(--journal-surface); }
+.navigation { width:100%; max-width:76rem; margin:auto; }
+.navigation h2 { margin:.15rem 0 .65rem; font:600 1.85rem var(--mantine-font-family-headings); }
+.context { border-left: 1px solid var(--journal-border); }
+.contextHeading { font-family: var(--mantine-font-family-headings); font-size: var(--mantine-font-size-xs); margin-bottom: var(--mantine-spacing-lg); color: var(--mantine-color-parchment-3); }
+.navSummary { color: var(--mantine-color-parchment-2); font-weight: 600; margin-bottom: var(--mantine-spacing-sm); }
+.writing { min-width:0; width:100%; max-width:68rem; margin-inline:auto; padding:clamp(.9rem,2vw,1.8rem); }
+.canvas { min-width: 0; }
+.canvasHeader { display: flex; align-items: center; flex-wrap: wrap; gap: var(--mantine-spacing-sm); padding-bottom: var(--mantine-spacing-xs); border-bottom: 1px solid var(--journal-border); }
+.canvasTitleRow { flex:1 1 100%; min-width:0; }
+.canvasTools { flex-shrink: 0; }
+.titleField { flex: 1; min-width: 0; }
+.canvasKind { flex-shrink: 0; }
+.title.title { min-height:2.75rem; height:2.75rem; padding:0; font-family:var(--mantine-font-family); font-size:clamp(1.5rem,2vw,2rem); font-weight:600; color:var(--journal-ink); margin:0; background:transparent; }
+.canvasHeader h2.title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panes { display: grid; grid-template-columns: minmax(0, 1fr); }
+.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pane { min-width: 0; padding: var(--mantine-spacing-sm) 0; }
+.split .pane { padding-right: var(--mantine-spacing-md); }
+.split .pane + .pane { padding-right: 0; padding-left: var(--mantine-spacing-md); border-left: 1px solid var(--journal-border); }
+.editor, .preview { width: 100%; height: var(--journal-canvas-height); overflow: auto; font-family: var(--mantine-font-family); font-size: var(--mantine-font-size-lg); line-height: 1.7; color: var(--journal-ink); margin-top: var(--mantine-spacing-xs); overflow-wrap: anywhere; }
+.editor { display: block; resize: vertical; background: transparent; border: 0; padding: var(--mantine-spacing-xs); }
+.editor::placeholder { color: var(--mantine-color-parchment-4); }
+.preview > :first-child { margin-top: 0; }
+.preview h1, .preview h2, .preview h3, .preview h4 { font-family: var(--mantine-font-family); line-height: 1.35; font-weight: 600; }
+.preview a, .preview :global(.note-mention) { color: var(--journal-accent); }
+.preview :global(.note-mention) { display: inline; padding: 0; border: 0; border-bottom: 1px dotted currentColor; background: transparent; font: inherit; cursor: pointer; text-align: inherit; }
+.preview pre { overflow: auto; background: var(--journal-surface); padding: var(--mantine-spacing-sm); border-radius: var(--mantine-radius-sm); }
+.preview code { font-size: var(--mantine-font-size-sm); }
+.preview table { display: block; overflow-x: auto; border-collapse: collapse; }
+.preview th, .preview td { padding: var(--mantine-spacing-xs); border: 1px solid var(--journal-border); }
+.preview blockquote { margin-inline: 0; font-style: italic; padding-inline: var(--mantine-spacing-md); color: var(--mantine-color-parchment-3); }
+.footer { padding-top: var(--mantine-spacing-sm); border-top: 1px solid var(--journal-border); }
+.entryList { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr)); gap:var(--mantine-spacing-md); }
+.entryRow { min-width: 0; padding-bottom: var(--mantine-spacing-xs); border-bottom: 1px solid var(--journal-border); }
+.entry { display: grid; gap: .25rem; padding: var(--mantine-spacing-sm); width: 100%; min-height: var(--journal-touch); text-align: left; color: var(--journal-ink); border: 0; background: transparent; border-radius: var(--mantine-radius-sm); cursor: pointer; font: inherit; }
+.entry:hover, .entry[aria-current] { background: var(--journal-wash); }
+.entry strong { font-size: var(--mantine-font-size-md); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.entry span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--mantine-font-size-sm); color: var(--mantine-color-parchment-4); }
+.entryType { display: flex; align-items: center; gap: .35rem; font-size: var(--mantine-font-size-xs); color: var(--mantine-color-parchment-4); }
+.entryMeta { padding: 0 var(--mantine-spacing-sm); gap: .3rem; }
+.entryMeta button { margin-left: auto; }
+.capture { margin-top:.8rem; border-top:1px solid var(--journal-rule); padding-top:.55rem; min-width:0; }
+.captureInput { flex: 1; min-width: 0; }
+.outlinePage { padding: var(--mantine-spacing-md); background: var(--journal-paper); border: 1px solid var(--journal-border); border-radius: var(--mantine-radius-md); }
+.outlineCanvas { height: var(--journal-canvas-height); overflow: auto; }
+.outlineCanvas button { min-height: 2rem !important; }
+.back { margin-bottom: var(--mantine-spacing-xs); }
+.workspace button:not(:global(.note-mention)), .workspace summary { min-height: var(--journal-touch); }
+.workspace summary { cursor: pointer; }
+.focusButton { flex-shrink: 0; }
+.workspace[data-focused] { --journal-canvas-height: max(12rem, calc(100dvh - 15rem)); display: block; }
+.workspace[data-focused] > .workspaceHeader, .workspace[data-focused] > .capture,
+.workspace[data-focused] .navigation, .workspace[data-focused] .context,
+.workspace[data-focused] .returnLinks, .workspace[data-focused] .focusButton, .workspace[data-focused] .capture, .workspace[data-focused] .connectionsButton { display: none; }
+.workspace[data-focused] .workspaceGrid { grid-template-columns: minmax(0, 1fr); border: 0; }
+.workspace[data-focused] .writing { padding: 0; }
+.workspace[data-focused] .paneLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.workspace[data-focused] .editor, .workspace[data-focused] .preview { margin-top: 0; }
+@media (max-width: 767px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: var(--mantine-spacing-xs); --journal-canvas-height: 24rem; }
+  .workspaceHeader { gap: var(--mantine-spacing-xs); }
+  .workspaceGrid, .withContext, .split { grid-template-columns: minmax(0, 1fr); }
+  .navigation { padding: 0 var(--mantine-spacing-sm); border-right: 0; border-bottom: 1px solid var(--journal-border); }
+  .navSummary { margin-bottom: 0; }
+  .navDetails[open] .navSummary { margin-bottom: var(--mantine-spacing-sm); }
+  .entryList { grid-template-columns:minmax(0,1fr); }
+  .writing { padding: var(--mantine-spacing-xs); }
+  .context { grid-column: 1; padding: var(--mantine-spacing-md); }
+  .canvasHeader { gap: 0; }
+  .canvasTitleRow { flex-basis: 100%; }
+  .canvasTools { width: 100%; flex-wrap:wrap !important; }
+  .title.title { font-size: var(--mantine-font-size-xl); }
+  .paneLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pane { padding-block: var(--mantine-spacing-xs); }
+  .editor, .preview { margin-top: 0; }
+  .split .pane { padding-right: 0; }
+  .split .pane + .pane { padding-left: 0; border-left: 0; border-top: 1px solid var(--journal-border); }
+  .preview { height: auto; max-height: var(--journal-canvas-height); }
+  .workspaceHeader button { padding-inline: var(--mantine-spacing-xs); }
+}

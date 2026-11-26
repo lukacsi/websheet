@@ -1,6 +1,7 @@
 import { z } from 'zod/v3';
 import type { AbilityKey, AbilityScores } from './ability';
 import type { Skill } from './common';
+import type { Class } from './class';
 
 export type AbilityMethod = 'pointBuy' | 'standardArray' | 'manual';
 
@@ -56,7 +57,7 @@ export const wizardSchema = z.object({
   classId: z.string().min(1, 'Class is required'),
   subclassId: z.string().default(''),
   level: z.number().min(1).max(20),
-  chosenSkills: z.array(z.string()).min(1, 'Choose at least one skill'),
+  chosenSkills: z.array(z.string()),
   chosenClassTools: z.array(z.string()).default([]),
 
   backgroundId: z.string().min(1, 'Background is required'),
@@ -83,6 +84,20 @@ export const wizardSchema = z.object({
   message: 'Passphrases must match',
   path: ['passphraseConfirm'],
 });
+
+export function createWizardSchema(classes: Pick<Class, 'id' | 'skillChoices'>[]) {
+  return wizardSchema.superRefine((data, ctx) => {
+    const cls = classes.find((candidate) => candidate.id === data.classId);
+    if (data.classId && !cls) {
+      ctx.addIssue({ code: 'custom', path: ['classId'], message: 'Choose an available class. If the catalogue is unavailable, try again.' });
+    }
+    if (!cls) return;
+    const { count, from } = cls.skillChoices ?? { count: 0, from: [] };
+    if (new Set(data.chosenSkills).size !== count || data.chosenSkills.length !== count || data.chosenSkills.some((skill) => !from.includes(skill as Skill))) {
+      ctx.addIssue({ code: 'custom', path: ['chosenSkills'], message: `Choose ${count} skill ${count === 1 ? 'proficiency' : 'proficiencies'} from this class.` });
+    }
+  });
+}
 
 /** Fields to validate per wizard step */
 export const STEP_FIELDS: (keyof WizardFormData)[][] = [

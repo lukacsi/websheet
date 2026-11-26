@@ -1,56 +1,66 @@
-.body {
-  display: grid;
-  grid-template-columns: minmax(240px, 260px) 1fr minmax(220px, 240px);
-  gap: var(--mantine-spacing-sm);
-}
-
-.sidebar {
-  overflow-y: auto;
-  padding-right: 12px;
-  border-right: 1px solid rgba(191, 157, 100, 0.12);
-}
-
-.sidebarRight {
-  overflow-y: auto;
-  padding-left: 12px;
-  border-left: 1px solid rgba(191, 157, 100, 0.12);
-}
-
-.center {
+.wrapper {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  overflow-y: auto;
+  height: calc(100dvh - var(--app-shell-header-height, 56px));
+  max-width: 100rem;
+  margin-inline: auto;
+  overflow: hidden;
+  background: var(--mantine-color-dark-8);
+  border-inline: 1px solid var(--journal-rule);
 }
-
-@media (max-width: 1023px) {
-  .body {
-    grid-template-columns: minmax(220px, 240px) 1fr;
-    grid-template-rows: auto;
-  }
-
-  .body > div:last-child {
-    grid-column: 1 / -1;
-  }
+.header.header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--mantine-spacing-sm); align-items: center; padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg); border-bottom: 1px solid var(--journal-rule); flex-shrink: 0; }
+.identityRow.identityRow { position: relative; min-width: 0; padding-left: 3.5rem; gap: 0; }
+.portrait { position: absolute; left: 0; top: .25rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; overflow: hidden; border: 1px solid var(--journal-rule); display: grid; place-items: center; background: var(--mantine-color-dark-7); cursor: pointer; padding: 0; }
+.characterName { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+.nameInput.nameInput { min-height: 2.25rem; height: 2.25rem; font-family: var(--mantine-font-family-headings); font-weight: 600; font-size: var(--mantine-font-size-xl); color: var(--mantine-color-parchment-1); padding: 0; background: transparent; }
+.identityMetadata.identityMetadata { flex-basis: 100% !important; min-width: 0; gap: var(--mantine-spacing-xs); font-size: var(--mantine-font-size-sm); color: var(--mantine-color-parchment-4); }
+.identityMetadata button { min-height: 1.5rem; padding-inline: 0; color: inherit; }
+.classSummary { max-width: 100%; min-width: 0; }
+.classSummary :global(.mantine-Button-label) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.headerActions { display: flex; align-items: center; gap: var(--mantine-spacing-xs); }
+.headerActions > button { min-height: 2.75rem; }
+.actionGroup { align-items: center; }
+.actionGroup > :first-child { width: 100%; }
+.notice { grid-column: 1 / -1; justify-self: start; }
+.wrapper[data-writing-focus] .identityRow, .wrapper[data-writing-focus] > aside, .wrapper[data-writing-focus] .tabBar { display: none; }
+.focusExit { justify-self: start; padding-inline: 0; }
+.body, .center, .tabs { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.tabs.tabs { display: flex; flex-direction: column; }
+.sectionFrame { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
+.sectionFrame[data-sidebars] { grid-template-columns: clamp(16rem, 19vw, 19rem) minmax(0, 1fr) clamp(16rem, 18vw, 18rem); }
+.sectionPanels { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.rail { min-width: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 var(--mantine-spacing-sm) var(--mantine-spacing-md); background: var(--journal-wash); }
+.rail:first-child { border-right: 1px solid var(--journal-rule); }
+.rail:last-child { border-left: 1px solid var(--journal-rule); }
+.tabBar { display: flex; align-items: center; min-width: 0; flex-shrink: 0; background: var(--mantine-color-dark-8); border-bottom: 1px solid var(--journal-rule); padding-inline: var(--mantine-spacing-md); }
+.tabList.tabList { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; border: 0; scrollbar-width: none; }
+.tab.tab { min-height: 3rem; flex-shrink: 0; gap: var(--mantine-spacing-xs); padding-inline: var(--mantine-spacing-md); font-family: var(--mantine-font-family); font-size: var(--mantine-font-size-md); font-weight: 600; }
+.tabPanel.tabPanel { flex: 1; min-height: 0; min-width: 0; padding: var(--mantine-spacing-lg); overflow-y: auto; scrollbar-gutter: stable; }
+.tabPanel > :global(.mantine-Stack-root), .tabPanel > :global(.mantine-Accordion-root) { max-width: 72rem; margin-inline: auto; }
+.moreTabs.moreTabs { display: none; }
+.recovery { flex-shrink: 0; max-height: 35dvh; overflow-y: auto; border-top: 1px solid var(--journal-rule); }
+.recovery > :global(.mantine-Paper-root) { margin-top: 0; padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg); }
+.recovery summary { cursor: pointer; color: var(--mantine-color-parchment-3); min-height: 1.75rem; }
+@media (min-width: 768px) {
+  .identityRow.identityRow { flex-wrap: nowrap; }
+  .characterName { flex: 0 1 20rem; }
+  .identityMetadata.identityMetadata { flex-basis: auto !important; flex-wrap: nowrap; overflow: hidden; }
+  .identityMetadata > * { flex-shrink: 0; }
+  .classSummary.classSummary { flex-shrink: 1; }
 }
-
 @media (max-width: 767px) {
-  .body {
-    grid-template-columns: 1fr;
-    height: auto;
-  }
-
-  .sidebar,
-  .sidebarRight,
-  .center {
-    overflow-y: visible;
-  }
-
-  .sidebar {
-    border-right: none;
-  }
-
-  .sidebarRight {
-    border-left: none;
-  }
+  .wrapper { border: 0; }
+  .header.header { padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm); gap: var(--mantine-spacing-xs); }
+  .identityRow.identityRow { padding-left: 0; }
+  .portrait { display: none; }
+  .nameInput.nameInput { font-size: var(--mantine-font-size-lg); }
+  .identityMetadata.identityMetadata { gap: .25rem; font-size: var(--mantine-font-size-xs); }
+  .identityMetadata :global(.mantine-Text-root), .identityMetadata > [role='button'] { display: none; }
+  .identityMetadata button { font-size: var(--mantine-font-size-xs); }
+  .identityMetadata :global(.mantine-ActionIcon-root) { display: none; }
+  .tabBar { padding-inline: 0; }
+  .tab.tab { min-height: 2.75rem; font-size: var(--mantine-font-size-sm); padding-inline: var(--mantine-spacing-sm); }
+  .tabPanel.tabPanel { padding: var(--mantine-spacing-sm); }
+  .moreTabs.moreTabs { display: block; flex-shrink: 0; min-height: 2.75rem; padding-inline: var(--mantine-spacing-xs); }
+  .recovery > :global(.mantine-Paper-root) { padding-inline: var(--mantine-spacing-sm); }
 }

@@ -1,0 +1,507 @@
+{
+  "version": 1,
+  "name": "websheet-public-v1",
+  "language": "en",
+  "cases": [
+    {
+      "id": "oz-family-001",
+      "category": "relation",
+      "origin": "adapted-facts",
+      "sourceIds": ["src-oz-ch01"],
+      "derivation": "Authored fact adaptation of the Oz opening sentence (the source excerpt is retained as provenance; this case text is not verbatim). Paired with oz-known-reuse-004: identical fact text and gold, new-entity variant. Gold asserts only the explicit Henry-Em marriage and does not infer Dorothy kinship from an honorific.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_c783de9a67a1858c7f27071bf8d26b75228a5ce386dc5db1dac9a4aaa62a90ab",
+          "fingerprint": "5e2df67d4a12e037fac8f69217fdcd5142a944a1aae714ee4308b6fd806794ce",
+          "text": "Dorothy lives in Kansas with Henry and Em. Henry is a farmer, and Em is his wife."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_dorothy",
+            "type": "npc",
+            "name": "Dorothy",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_c783de9a67a1858c7f27071bf8d26b75228a5ce386dc5db1dac9a4aaa62a90ab", "quote": "Dorothy lives in Kansas" }
+            ]
+          },
+          {
+            "tempId": "tmp_henry",
+            "type": "npc",
+            "name": "Henry",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_c783de9a67a1858c7f27071bf8d26b75228a5ce386dc5db1dac9a4aaa62a90ab", "quote": "Henry is a farmer" }
+            ]
+          },
+          {
+            "tempId": "tmp_em",
+            "type": "npc",
+            "name": "Em",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_c783de9a67a1858c7f27071bf8d26b75228a5ce386dc5db1dac9a4aaa62a90ab", "quote": "Em is his wife" }
+            ]
+          },
+          {
+            "tempId": "tmp_kansas",
+            "type": "location",
+            "name": "Kansas",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_c783de9a67a1858c7f27071bf8d26b75228a5ce386dc5db1dac9a4aaa62a90ab", "quote": "lives in Kansas with Henry and Em" }
+            ]
+          }
+        ],
+        "relations": [
+          {
+            "from": { "ref": "new", "tempId": "tmp_henry" },
+            "to": { "ref": "new", "tempId": "tmp_em" },
+            "kind": "family",
+            "evidence": [
+              { "chunkId": "nc_c783de9a67a1858c7f27071bf8d26b75228a5ce386dc5db1dac9a4aaa62a90ab", "quote": "Henry is a farmer, and Em is his wife." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "bulfinch-alias-002",
+      "category": "alias",
+      "origin": "verbatim",
+      "sourceIds": ["src-bulfinch-ulysses"],
+      "derivation": "Verbatim Bulfinch parenthetical that gives both name forms for the same person. No title, nickname or punctuation-only variant is inferred.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_a2ba80048b16489589232ac51a6a82dfb6e0783f9cf930a0cd419a92836c9f4c",
+          "fingerprint": "c5d0d06d2b97f54bf11b62a6ebaf8358e03361b0896826f1aaaa2ee97f57c343",
+          "text": "Ulysses (Odysseus in the Greek\nlanguage)"
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_ulysses",
+            "type": "npc",
+            "name": "Ulysses",
+            "aliases": ["Odysseus"],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_a2ba80048b16489589232ac51a6a82dfb6e0783f9cf930a0cd419a92836c9f4c", "quote": "Ulysses (Odysseus in the Greek\nlanguage)" }
+            ]
+          }
+        ],
+        "relations": []
+      }
+    },
+    {
+      "id": "oz-loot-003",
+      "category": "entity",
+      "origin": "verbatim",
+      "sourceIds": ["src-oz-loot"],
+      "derivation": "Verbatim contiguous clause. Only the explicitly worn item is annotated; the surrounding Witch reference and any quest or relation claims are outside this chunk by design.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_b09e21113ca765107fc539c1bae36356b3b4004f61b412fa8fc3a77808ea0e31",
+          "fingerprint": "af523176039057a0a4bcac174926b820da0e4437e548ef9a89e68ab1777c78a1",
+          "text": "you wear the silver shoes, which\nbear a powerful charm."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_silver_shoes",
+            "type": "loot",
+            "name": "silver shoes",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_b09e21113ca765107fc539c1bae36356b3b4004f61b412fa8fc3a77808ea0e31", "quote": "you wear the silver shoes, which\nbear a powerful charm." }
+            ]
+          }
+        ],
+        "relations": []
+      }
+    },
+    {
+      "id": "oz-known-reuse-004",
+      "category": "known-reuse",
+      "origin": "adapted-facts",
+      "sourceIds": ["src-oz-ch01"],
+      "derivation": "Authored fact adaptation paired with oz-family-001: identical fact text and source provenance, but Henry is supplied as the saved and known entity. Gold reuses ent_henry, proposes no duplicate Henry, and asserts no Dorothy kinship edge.",
+      "input": {
+        "entry": { "id": "ent_henry", "name": "Henry", "type": "npc" },
+        "chunk": {
+          "id": "nc_8034ff02c2cc7966e3c0e9b6b101b6c6d673447e39685cadecc255d60f1b42ba",
+          "fingerprint": "5e2df67d4a12e037fac8f69217fdcd5142a944a1aae714ee4308b6fd806794ce",
+          "text": "Dorothy lives in Kansas with Henry and Em. Henry is a farmer, and Em is his wife."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [
+          { "id": "ent_henry", "name": "Henry", "aliases": [], "type": "npc" }
+        ],
+        "existingEntities": [
+          { "id": "ent_henry", "name": "Henry", "aliases": [], "type": "npc" }
+        ]
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_dorothy",
+            "type": "npc",
+            "name": "Dorothy",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_8034ff02c2cc7966e3c0e9b6b101b6c6d673447e39685cadecc255d60f1b42ba", "quote": "Dorothy lives in Kansas" }
+            ]
+          },
+          {
+            "tempId": "tmp_em",
+            "type": "npc",
+            "name": "Em",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_8034ff02c2cc7966e3c0e9b6b101b6c6d673447e39685cadecc255d60f1b42ba", "quote": "Em is his wife" }
+            ]
+          },
+          {
+            "tempId": "tmp_kansas",
+            "type": "location",
+            "name": "Kansas",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_8034ff02c2cc7966e3c0e9b6b101b6c6d673447e39685cadecc255d60f1b42ba", "quote": "lives in Kansas with Henry and Em" }
+            ]
+          }
+        ],
+        "relations": [
+          {
+            "from": { "ref": "existing", "id": "ent_henry" },
+            "to": { "ref": "new", "tempId": "tmp_em" },
+            "kind": "family",
+            "evidence": [
+              { "chunkId": "nc_8034ff02c2cc7966e3c0e9b6b101b6c6d673447e39685cadecc255d60f1b42ba", "quote": "Henry is a farmer, and Em is his wife." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "alice-npc-005",
+      "category": "entity",
+      "origin": "verbatim",
+      "sourceIds": ["src-alice-rabbit"],
+      "derivation": "Verbatim sentence. Only the explicitly named White Rabbit is annotated; the pronoun and generic scenery are excluded.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_8c92ce79b1a0e0e96fd1429c66f3e9a891f3e41b403f06de3e3547fd2838f08d",
+          "fingerprint": "49050bd4ec77bc3a6cb6f73a86a08fa6af4e4ffd8e60644ee220db10f70212be",
+          "text": "when suddenly a White Rabbit with pink eyes ran\nclose by her."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_white_rabbit",
+            "type": "npc",
+            "name": "White Rabbit",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_8c92ce79b1a0e0e96fd1429c66f3e9a891f3e41b403f06de3e3547fd2838f08d", "quote": "when suddenly a White Rabbit with pink eyes ran\nclose by her." }
+            ]
+          }
+        ],
+        "relations": []
+      }
+    },
+    {
+      "id": "oz-location-006",
+      "category": "entity",
+      "origin": "verbatim",
+      "sourceIds": ["src-oz-emerald"],
+      "derivation": "Verbatim Oz sentence that explicitly names the Emerald City as a destination. No visited or other relation is inferred.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_68dc316be501295efb44ac07c4eb94f123f7e88f5ee3728e4a5d1f564863c486",
+          "fingerprint": "9a75cf8ced7698e643489a5a73b2f8ddf951785d576f5115b99b01a6c280ab5b",
+          "text": "But it is a long way to the Emerald City, and it will take\nyou many days."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_emerald_city",
+            "type": "location",
+            "name": "Emerald City",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_68dc316be501295efb44ac07c4eb94f123f7e88f5ee3728e4a5d1f564863c486", "quote": "a long way to the Emerald City" }
+            ]
+          }
+        ],
+        "relations": []
+      }
+    },
+    {
+      "id": "cinderella-alias-007",
+      "category": "alias",
+      "origin": "verbatim",
+      "sourceIds": ["src-bluefairy-cinderella"],
+      "derivation": "Verbatim sentence from Lang’s Cinderella. The household nickname is an explicit alias; the mother-in-law/stepmother wording elsewhere in the tale is deliberately outside this excerpt.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_a2784cc553c28cd00423e8746cb9694c2a8424b98efb9f6d3ff9c4ccf49ecad0",
+          "fingerprint": "2145b3a8d9736f70f8225da612853e619e8d8bc99759d12aee893107a03108d7",
+          "text": "When she\nhad done her work, she used to go into the chimney-corner, and sit down\namong cinders and ashes, which made her commonly be called Cinderwench;\nbut the youngest, who was not so rude and uncivil as the eldest, called\nher Cinderella."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_cinderella",
+            "type": "npc",
+            "name": "Cinderella",
+            "aliases": ["Cinderwench"],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_a2784cc553c28cd00423e8746cb9694c2a8424b98efb9f6d3ff9c4ccf49ecad0", "quote": "which made her commonly be called Cinderwench" },
+              { "chunkId": "nc_a2784cc553c28cd00423e8746cb9694c2a8424b98efb9f6d3ff9c4ccf49ecad0", "quote": "called\nher Cinderella." }
+            ]
+          }
+        ],
+        "relations": []
+      }
+    },
+    {
+      "id": "oedipus-family-008",
+      "category": "relation",
+      "origin": "verbatim",
+      "sourceIds": ["src-bulfinch-oedipus"],
+      "derivation": "Verbatim Bulfinch paragraph. The one-family edge is explicit (Laius’s new-born son); adoption is not converted into extra edges.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_7f260dc3150664d6a37de27c9fc993282cfaa0382a4d2bc56db4a45c7c19f722",
+          "fingerprint": "244ca187c3cdda3de0ab6ebbef7273937492c68bf388a6204c8bf9e40e01f4fd",
+          "text": "Laius, king of Thebes, was warned by an oracle that there was\ndanger to his throne and life if his new-born son should be\nsuffered to grow up. He therefore committed the child to the care\nof a herdsman with orders to destroy him; but the herdsman, moved\nwith pity, yet not daring entirely to disobey, tied up the child\nby the feet and left him hanging to the branch of a tree. In this\ncondition the infant was found by a peasant, who carried him to\nhis master and mistress, by whom he was adopted and called\nOEdipus, or Swollen-foot."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_laius",
+            "type": "npc",
+            "name": "Laius",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_7f260dc3150664d6a37de27c9fc993282cfaa0382a4d2bc56db4a45c7c19f722", "quote": "Laius, king of Thebes, was warned by an oracle" }
+            ]
+          },
+          {
+            "tempId": "tmp_oedipus",
+            "type": "npc",
+            "name": "OEdipus",
+            "aliases": ["Swollen-foot"],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_7f260dc3150664d6a37de27c9fc993282cfaa0382a4d2bc56db4a45c7c19f722", "quote": "called\nOEdipus, or Swollen-foot." }
+            ]
+          },
+          {
+            "tempId": "tmp_thebes",
+            "type": "location",
+            "name": "Thebes",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_7f260dc3150664d6a37de27c9fc993282cfaa0382a4d2bc56db4a45c7c19f722", "quote": "king of Thebes" }
+            ]
+          }
+        ],
+        "relations": [
+          {
+            "from": { "ref": "new", "tempId": "tmp_laius" },
+            "to": { "ref": "new", "tempId": "tmp_oedipus" },
+            "kind": "family",
+            "evidence": [
+              { "chunkId": "nc_7f260dc3150664d6a37de27c9fc993282cfaa0382a4d2bc56db4a45c7c19f722", "quote": "Laius, king of Thebes, was warned by an oracle that there was\ndanger to his throne and life if his new-born son should be\nsuffered to grow up." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "robinhood-rename-009",
+      "category": "renamed",
+      "origin": "verbatim",
+      "sourceIds": ["src-robinhood-rename"],
+      "derivation": "Verbatim Pyle passage in which the character is explicitly renamed from John Little to Little John. The new canonical name carries the earlier name as an alias.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_f07b0fd73c7f1882821748d006103251cfa50697bdb4d147208ad9c495eb188d",
+          "fingerprint": "fa824ababad22b435a889eb5b88bd92a70fbfb983f879e5730df1e55d8b724f0",
+          "text": "\"Men call me John Little whence I came,\" answered the stranger.\n\nThen Will Stutely, who loved a good jest, spoke up. \"Nay, fair little\nstranger,\" said he, \"I like not thy name and fain would I have it\notherwise. Little art thou indeed, and small of bone and sinew,\ntherefore shalt thou be christened Little John, and I will be thy\ngodfather.\""
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_little_john",
+            "type": "npc",
+            "name": "Little John",
+            "aliases": ["John Little"],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_f07b0fd73c7f1882821748d006103251cfa50697bdb4d147208ad9c495eb188d", "quote": "\"Men call me John Little whence I came,\" answered the stranger." },
+              { "chunkId": "nc_f07b0fd73c7f1882821748d006103251cfa50697bdb4d147208ad9c495eb188d", "quote": "therefore shalt thou be christened Little John" }
+            ]
+          },
+          {
+            "tempId": "tmp_will_stutely",
+            "type": "npc",
+            "name": "Will Stutely",
+            "aliases": [],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_f07b0fd73c7f1882821748d006103251cfa50697bdb4d147208ad9c495eb188d", "quote": "Then Will Stutely, who loved a good jest, spoke up." }
+            ]
+          }
+        ],
+        "relations": []
+      }
+    },
+    {
+      "id": "cinderella-renamed-control-010",
+      "category": "renamed",
+      "origin": "renamed-control",
+      "sourceIds": ["src-bluefairy-cinderella"],
+      "derivation": "Authored renamed control, not scraped text. The Cinderella alias skeleton is rewritten with new strings (Maren/Ashgirl) and shorter prose; it is tied to the public Cinderella excerpt only as provenance for the adaptation pattern.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_29186ed9476f93615a8018e73a0a70b8f0ac3b625f23f94220b24e5409fff801",
+          "fingerprint": "580be3564539d415b3f1a17480cfa25cd1358f0a2d773f28f5e4dcbfe18e6ddc",
+          "text": "After the wedding rites ended, the new wife showed her true temper. She set the girl to scrub pots and scour floors while her own two daughters kept the fine rooms. At night the girl sat among the ashes, so the household called her Ashgirl; only the younger sister ever used her real name, Maren."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": {
+        "newEntities": [
+          {
+            "tempId": "tmp_maren",
+            "type": "npc",
+            "name": "Maren",
+            "aliases": ["Ashgirl"],
+            "detail": "",
+            "tags": [],
+            "evidence": [
+              { "chunkId": "nc_29186ed9476f93615a8018e73a0a70b8f0ac3b625f23f94220b24e5409fff801", "quote": "so the household called her Ashgirl" },
+              { "chunkId": "nc_29186ed9476f93615a8018e73a0a70b8f0ac3b625f23f94220b24e5409fff801", "quote": "only the younger sister ever used her real name, Maren." }
+            ]
+          }
+        ],
+        "relations": []
+      }
+    },
+    {
+      "id": "negative-bulfinch-011",
+      "category": "negative",
+      "origin": "verbatim",
+      "sourceIds": ["src-bulfinch-negative"],
+      "derivation": "Verbatim Bulfinch paragraph with no proper names, places, loot or explicit relations; the expected proposal is empty.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_de9eb68e3489b83c9b79476148e62a85ffc57071b9e8d44ce74f8e187e49ce6e",
+          "fingerprint": "2b46a28400c63fdf38a0ed4d81ea40e50a8dbdba2096c96614053f7069b01f13",
+          "text": "All the theories which have been mentioned are true to a certain\nextent. It would therefore be more correct to say that the\nmythology of a nation has sprung from all these sources combined\nthan from any one in particular."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": { "newEntities": [], "relations": [] }
+    },
+    {
+      "id": "negative-bulfinch-012",
+      "category": "negative",
+      "origin": "verbatim",
+      "sourceIds": ["src-bulfinch-negative-2"],
+      "derivation": "Verbatim Bulfinch follow-on paragraph with no proper names, places, loot or explicit relations; the expected proposal is empty.",
+      "input": {
+        "entry": { "id": null, "name": "General scratchpad", "type": null },
+        "chunk": {
+          "id": "nc_79db3d274b37429c502afc368c1c1087a186270f06fad2778d09b51692746f42",
+          "fingerprint": "e79e71d3f5abbbbbcb049c7e3dfbab9fbbc4b4786e41aa206e8ec6af8b45796d",
+          "text": "We may add also that there are\nmany myths which have arisen from the desire of man to account for\nthose natural phenomena which he cannot understand; and not a few\nhave had their rise from a similar desire of giving a reason for\nthe names of places and persons."
+        },
+        "context": { "headingPath": [], "before": "", "after": "" },
+        "knownEntities": [],
+        "existingEntities": []
+      },
+      "gold": { "newEntities": [], "relations": [] }
+    }
+  ]
+}

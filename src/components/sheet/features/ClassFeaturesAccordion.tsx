@@ -21,11 +21,11 @@ export function ClassFeaturesAccordion({ features, featureChoices, onFeatureChoi
         const hasOptions = findOptionsBlocks(f.name, f.entries).length > 0;
         const selected = featureChoices[f.name] ?? [];
         return (
-          <Accordion.Item key={f.id} value={f.id}>
+          <Accordion.Item key={f.id ?? f.name} value={f.id ?? f.name}>
             <Accordion.Control>
               <Group gap="xs">
                 <Badge size="xs" variant="light" color="inkBrown">
-                  Lv {f.level}
+                  {f.className} Lv {f.level}
                 </Badge>
                 {f.isSubclassFeature && (
                   <Badge size="xs" variant="light" color="gold">
@@ -33,6 +33,7 @@ export function ClassFeaturesAccordion({ features, featureChoices, onFeatureChoi
                   </Badge>
                 )}
                 <Text size="sm" fw={600}>{f.name}</Text>
+                {/^(extra attack|unarmored defense)/i.test(f.name) && <Badge size="xs" color="gold">Does not stack</Badge>}
                 {hasOptions && selected.length === 0 && (
                   <Badge size="xs" variant="light" color="gold">Choice needed</Badge>
                 )}

@@ -4,6 +4,8 @@ import { SKILL_ABILITY } from '@/types';
 import { skillModifier, formatModifier } from '@/utils/derived-stats';
 import { WikiLink } from '@/components/wiki/WikiLink';
 import { toggleArrayItem } from '@/utils/form-helpers';
+import { PendingProficiency } from './ProficienciesSection';
+import { isPendingProficiency } from '@/utils/proficiency-choices';
 
 const SKILLS = Object.keys(SKILL_ABILITY).sort() as Skill[];
 
@@ -48,6 +50,11 @@ export function SkillsSection({
   }
 
   return (
+    <>
+    {proficiencies.map((item, index) => isPendingProficiency(item) && <PendingProficiency key={`${index}:${item}`} item={item} choices={SKILLS} onResolve={(value) => {
+      const chosen = SKILLS.find((skill) => skill === value);
+      if (chosen) onProfChange(proficiencies.map((old, i) => i === index ? chosen : old));
+    }} />)}
     <Table withRowBorders={false} verticalSpacing={2}>
       <Table.Tbody>
         {SKILLS.map((skill) => {
@@ -66,6 +73,7 @@ export function SkillsSection({
               <Table.Td w={22} p={2}>
                 <Checkbox
                   size="xs"
+                  aria-label={`${titleCase(skill)} proficiency`}
                   checked={prof}
                   onChange={() => toggleProf(skill)}
                 />
@@ -73,6 +81,7 @@ export function SkillsSection({
               <Table.Td w={22} p={2}>
                 <Checkbox
                   size="xs"
+                  aria-label={`${titleCase(skill)} expertise`}
                   checked={exp}
                   disabled={!prof}
                   onChange={() => toggleExpertise(skill)}
@@ -94,5 +103,6 @@ export function SkillsSection({
         })}
       </Table.Tbody>
     </Table>
+    </>
   );
 }

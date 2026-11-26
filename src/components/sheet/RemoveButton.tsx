@@ -10,6 +10,9 @@ export function RemoveButton({ onClick, variant = 'icon', title = 'Remove' }: Re
   if (variant === 'badge') {
     return (
       <Badge
+        component="button"
+        type="button"
+        aria-label={title}
         size="xs"
         variant="light"
         color="bloodRed"
@@ -23,7 +26,7 @@ export function RemoveButton({ onClick, variant = 'icon', title = 'Remove' }: Re
   }
 
   return (
-    <ActionIcon size="xs" variant="subtle" color="bloodRed" onClick={onClick} title={title}>
+    <ActionIcon size="xs" variant="subtle" color="bloodRed" onClick={onClick} title={title} aria-label={title}>
       &times;
     </ActionIcon>
   );

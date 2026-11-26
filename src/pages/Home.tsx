@@ -1,124 +1,78 @@
-import { useState } from 'react';
-import { Container, Title, Text, SimpleGrid, Card, Button, Stack, Group, Flex, Badge, List, ThemeIcon } from '@mantine/core';
-import { IconWand, IconFileText, IconSearch } from '@tabler/icons-react';
+import { useEffect, useState } from 'react';
+import { Anchor, Container, Title, Text, SimpleGrid, Card, Button, Stack, Group } from '@mantine/core';
+import { IconFeather } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
-import { cardStyle, elevatedStyle, glowAccent } from '@/theme/styles';
+import { z } from 'zod';
+import pb from '@/api/pocketbase';
+import { readPreviewRuntimeConfig } from '@/api/preview';
+import { cardStyle } from '@/theme/styles';
 import { getRecentCharacters, type RecentEntry } from '@/utils/recent-characters';
+import styles from './JournalPages.module.css';
+
+const previewEntriesSchema = z.array(z.object({
+  id: z.string(), name: z.string(), level: z.number(),
+  classes: z.array(z.object({ className: z.string(), level: z.number() })),
+}));
+type Summary = Pick<RecentEntry, 'id' | 'name' | 'level' | 'classes'>;
+const classLabel = (char: Summary) => {
+  const parts = char.classes?.map((c) => `${c.className} ${c.level}`).join(' / ');
+  return parts ? `Lv ${char.level} — ${parts}` : `Lv ${char.level}`;
+};
 
 export function Home() {
-  const [recent] = useState<RecentEntry[]>(() => getRecentCharacters());
-  const loaded = true;
-
-  const classLabel = (char: RecentEntry) =>
-    char.classes?.map((c) => `${c.className} ${c.level}`).join(' / ') || `Lv ${char.level}`;
-
+  const [recent] = useState(() => getRecentCharacters());
+  const [fixtures, setFixtures] = useState<Summary[]>([]);
+  const [fixtureError, setFixtureError] = useState(false);
+  const preview = import.meta.env.VITE_WEBSHEET_PREVIEW === '1' && !!readPreviewRuntimeConfig();
+  useEffect(() => {
+    if (!preview) return;
+    let active = true;
+    void pb.collection('characters').getList(1, 50, { fields: 'id,name,level,classes', requestKey: null }).then((result) => {
+      const entries = previewEntriesSchema.parse(result.items);
+      if (active) setFixtures(entries);
+    }).catch(() => { if (active) setFixtureError(true); });
+    return () => { active = false; };
+  }, [preview]);
+  const resume = recent[0];
   return (
-    <Container size="md" py="xl">
-      <Title order={2} ta="center" mb={4}>
-        WebSheet
-      </Title>
-      <Text ta="center" c="parchment.5" mb="xl" size="md">
-        D&D 5e Character Manager
-      </Text>
-
-      {/* Hero — Guided Create */}
-      <Card padding="xl" mb="lg" style={{ ...elevatedStyle, ...glowAccent }}>
-        <Flex
-          justify="space-between"
-          align={{ base: 'stretch', sm: 'flex-start' }}
-          direction={{ base: 'column', sm: 'row' }}
-          gap="md"
-        >
-          <Stack gap="xs" style={{ flex: 1 }}>
-            <Title order={3}>Guided Create</Title>
-            <Text c="parchment.4" size="sm">
-              Step-by-step wizard with race, class, background, and ability selection.
-            </Text>
-            <List
-              size="sm"
-              c="parchment.5"
-              spacing={2}
-              icon={
-                <ThemeIcon size={16} variant="transparent" color="gold">
-                  <IconWand size={12} />
-                </ThemeIcon>
-              }
-            >
-              <List.Item>Choose from 140+ races, classes, and backgrounds</List.Item>
-              <List.Item>Auto-calculated stats, proficiencies, and features</List.Item>
-              <List.Item>Full 5e.tools data with inline wiki previews</List.Item>
-            </List>
-          </Stack>
-          <Button
-            component={Link}
-            to="/create"
-            variant="filled"
-            color="gold"
-            size="md"
-            mt={{ base: 0, sm: 'xs' }}
-            w={{ base: '100%', sm: 'auto' }}
-            leftSection={<IconWand size={18} />}
-          >
-            Start Wizard
+    <Container size="md" className={styles.page}>
+      <header className={styles.intro}>
+        <Text className={styles.overline}>Dungeons & Dragons · Fifth edition</Text>
+        <Title order={1} size="h2">Your adventures, kept close.</Title>
+        <Text className={styles.description}>A character sheet and a place for the story. Keep your notes, prepare for the next encounter, and pick up where you left off.</Text>
+      </header>
+      <section className={styles.hero}>
+        <Stack gap="sm">
+          <Title order={3}>{resume ? 'Resume your adventure' : 'Your next adventure'}</Title>
+          <Text c="parchment.3">{resume ? `${resume.name || 'Unnamed'} · ${classLabel(resume)}` : 'Start with a blank sheet. Fill in only what you need.'}</Text>
+          <Group gap="sm">
+          <Button component={Link} to={resume ? `/character/${resume.id}` : '/character/new'} color="gold" size="md">
+            {resume ? 'Continue character' : 'Blank Sheet'}
           </Button>
-        </Flex>
-      </Card>
-
-      {/* Secondary — Quick Create + Load */}
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" mb="xl">
-        <Card padding="lg" style={{ ...cardStyle, display: 'flex', flexDirection: 'column' }}>
-          <Group gap="xs" mb="xs">
-            <IconFileText size={18} color="var(--mantine-color-parchment-5)" />
-            <Title order={4}>Quick Create</Title>
+          <Button component={Link} to="/load" variant="subtle" color="parchment" size="md">Load Character</Button>
           </Group>
-          <Text c="parchment.5" size="sm" mb="md">
-            Blank sheet — fill in whatever you want, no rules enforced.
-          </Text>
-          <Button component={Link} to="/character/new" variant="outline" size="sm" fullWidth mt="auto">
-            Blank Sheet
-          </Button>
-        </Card>
-
-        <Card padding="lg" style={{ ...cardStyle, display: 'flex', flexDirection: 'column' }}>
-          <Group gap="xs" mb="xs">
-            <IconSearch size={18} color="var(--mantine-color-parchment-5)" />
-            <Title order={4}>Load Character</Title>
-          </Group>
-          <Text c="parchment.5" size="sm" mb="md">
-            Open an existing character by name and passphrase.
-          </Text>
-          <Button component={Link} to="/load" variant="outline" size="sm" fullWidth mt="auto">
-            Load Character
-          </Button>
-        </Card>
-      </SimpleGrid>
-
-      {/* Recent Characters — always shown */}
+          <Text size="sm" c="parchment.4">Prefer step-by-step help? <Anchor component={Link} to="/create" c="gold.3">Guided Create (optional wizard)</Anchor></Text>
+        </Stack>
+        <IconFeather size={84} stroke={1} className={styles.seal} aria-hidden />
+      </section>
       <Stack>
-        <Title order={4} c="parchment.5">Recent Characters</Title>
-        {loaded && recent.length === 0 ? (
-          <Text c="parchment.6" size="sm" fs="italic">
-            No characters yet — <Text component={Link} to="/create" c="gold.5" inherit>create your first one</Text>.
-          </Text>
-        ) : (
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="sm">
-            {recent.map((char) => (
-              <Card
-                key={char.id}
-                component={Link}
-                to={`/character/${char.id}`}
-                padding="sm"
-                style={{ ...cardStyle, textDecoration: 'none' }}
-              >
-                <Text fw={600} truncate>{char.name || 'Unnamed'}</Text>
-                <Group gap={4} mt={4}>
-                  <Badge size="xs" variant="light" color="inkBrown">{classLabel(char)}</Badge>
-                  {char.raceName && <Badge size="xs" variant="light" color="gold">{char.raceName}</Badge>}
-                </Group>
-              </Card>
-            ))}
+        <Title order={4} className={styles.sectionHeading}>Recent characters</Title>
+        {!recent.length && <Text c="parchment.4" size="sm">No characters yet — <Anchor component={Link} to="/character/new" c="gold.3" inherit>create your first one</Anchor>.</Text>}
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+          {recent.map((char) => <Card key={char.id} component={Link} to={`/character/${char.id}`} padding="md" className={styles.record} style={cardStyle}>
+            <Text fw={600}>{char.name || 'Unnamed'}</Text><Text size="sm" c="parchment.3">{classLabel(char)}</Text>
+          </Card>)}
+        </SimpleGrid>
+        {preview && <>
+          <Title order={4} className={styles.sectionHeading}>Test journals · private preview</Title>
+          <Text size="sm" c="parchment.3">Authorized isolated test data · passphrase: preview</Text>
+          {fixtureError && <Text role="status">Test character list unavailable. Use Load Character or recent links.</Text>}
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+            {fixtures.map((char) => <Card key={char.id} component={Link} to={`/character/${char.id}`} padding="md" className={styles.record} style={cardStyle}>
+              <Text fw={600}>{char.name || 'Unnamed'}</Text><Text size="sm" c="parchment.3">{classLabel(char)}</Text>
+            </Card>)}
           </SimpleGrid>
-        )}
+        </>}
       </Stack>
     </Container>
   );

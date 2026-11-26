@@ -1,0 +1,227 @@
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import type { Nodes, Root } from 'mdast';
+import type { CharacterNotes } from '@/types/character';
+import { canonicalJson, sha256Hex } from './hash';
+
+export interface ChunkScope {
+  characterId: string;
+  entryId: string | null;
+  kind: 'entry' | 'general';
+}
+
+export interface NoteChunk extends ChunkScope {
+  id: string;
+  text: string;
+  fingerprint: string;
+  headingPath: string[];
+  contextBefore: string;
+  contextAfter: string;
+  start: number;
+  end: number;
+}
+
+export interface ChunkOptions {
+  contextChars?: number;
+}
+
+export interface ChunkNotesOptions extends ChunkOptions {
+  characterId: string;
+}
+
+interface Heading {
+  depth: number;
+  text: string;
+}
+
+interface Candidate {
+  text: string;
+  headingPath: string[];
+  start: number;
+  end: number;
+}
+
+const DEFAULT_CONTEXT_CHARS = 500;
+const AI_GROUPING_VERSION = 'ai-groups-v1';
+const AI_GROUP_MAX_CHARS = 1200;
+
+function sameHeadingPath(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((part, index) => part === right[index]);
+}
+
+function nodeText(node: Nodes): string {
+  switch (node.type) {
+    case 'text':
+    case 'inlineCode':
+    case 'code':
+    case 'html':
+      return node.value;
+    default:
+      if ('children' in node && Array.isArray(node.children)) {
+        return node.children.map((child) => nodeText(child)).join('');
+      }
+      return '';
+  }
+}
+
+function updateHeadings(headings: Heading[], text: string, depth: number) {
+  headings.splice(Math.max(0, depth - 1));
+  headings.push({ depth, text });
+}
+
+function collectCandidates(source: string): Candidate[] {
+  const root: Root = fromMarkdown(source);
+  const headings: Heading[] = [];
+  const candidates: Candidate[] = [];
+
+  for (const node of root.children) {
+    if (node.type === 'heading') {
+      updateHeadings(headings, nodeText(node).trim(), node.depth);
+      continue;
+    }
+    if (node.type === 'thematicBreak' || node.type === 'definition') continue;
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (typeof start !== 'number' || typeof end !== 'number') continue;
+    const text = source.slice(start, end);
+    if (!text.trim()) continue;
+    candidates.push({
+      text,
+      headingPath: headings.map((heading) => heading.text),
+      start,
+      end,
+    });
+  }
+  return candidates;
+}
+
+function contextBefore(candidates: Candidate[], index: number, limit: number): string {
+  const previous = candidates[index - 1]?.text ?? '';
+  return previous.length > limit ? previous.slice(-limit) : previous;
+}
+
+function contextAfter(candidates: Candidate[], index: number, limit: number): string {
+  return (candidates[index + 1]?.text ?? '').slice(0, limit);
+}
+
+export async function chunkDocument(
+  source: string,
+  scope: ChunkScope,
+  options: ChunkOptions = {},
+): Promise<NoteChunk[]> {
+  if (!source.trim()) return [];
+  const contextChars = Math.max(0, Math.floor(options.contextChars ?? DEFAULT_CONTEXT_CHARS));
+  const candidates = collectCandidates(source);
+  const occurrences = new Map<string, number>();
+  const chunks: NoteChunk[] = [];
+
+  for (let index = 0; index < candidates.length; index += 1) {
+    const candidate = candidates[index];
+    const fingerprint = await sha256Hex(canonicalJson({
+      characterId: scope.characterId,
+      entryId: scope.entryId,
+      kind: scope.kind,
+      text: candidate.text,
+    }));
+    const occurrence = occurrences.get(fingerprint) ?? 0;
+    occurrences.set(fingerprint, occurrence + 1);
+    const id = `nc_${await sha256Hex(`${fingerprint}:${occurrence}`)}`;
+    chunks.push({
+      ...scope,
+      id,
+      text: candidate.text,
+      fingerprint,
+      headingPath: candidate.headingPath,
+      contextBefore: contextBefore(candidates, index, contextChars),
+      contextAfter: contextAfter(candidates, index, contextChars),
+      start: candidate.start,
+      end: candidate.end,
+    });
+  }
+  return chunks;
+}
+
+/**
+ * AI extraction view over the same local blocks: greedily group adjacent blocks
+ * that share a heading path, are separated only by original-source whitespace,
+ * and stay within the fixed 1,200 UTF-16-unit group bound.
+ *
+ * ponytail: greedy repacking is O(n) but can churn cache keys when a neighbour
+ * changes; add content-defined chunking only if measured churn justifies it.
+ */
+export async function chunkAiDocument(
+  source: string,
+  scope: ChunkScope,
+  options: ChunkOptions = {},
+): Promise<NoteChunk[]> {
+  if (!source.trim()) return [];
+  const contextChars = Math.max(0, Math.floor(options.contextChars ?? DEFAULT_CONTEXT_CHARS));
+  const candidates = collectCandidates(source);
+  const groups: Array<{ start: number; end: number; firstIndex: number; lastIndex: number }> = [];
+
+  let index = 0;
+  while (index < candidates.length) {
+    let last = index;
+    while (last + 1 < candidates.length) {
+      const next = candidates[last + 1];
+      const first = candidates[index];
+      if (!sameHeadingPath(first.headingPath, next.headingPath)) break;
+      if (!/^\s*$/.test(source.slice(candidates[last].end, next.start))) break;
+      if (next.end - first.start > AI_GROUP_MAX_CHARS) break;
+      last += 1;
+    }
+    groups.push({
+      start: candidates[index].start,
+      end: candidates[last].end,
+      firstIndex: index,
+      lastIndex: last,
+    });
+    index = last + 1;
+  }
+
+  const occurrences = new Map<string, number>();
+  const chunks: NoteChunk[] = [];
+  for (const group of groups) {
+    const text = source.slice(group.start, group.end);
+    const fingerprint = await sha256Hex(canonicalJson({
+      characterId: scope.characterId,
+      entryId: scope.entryId,
+      kind: scope.kind,
+      text,
+    }));
+    const occurrence = occurrences.get(fingerprint) ?? 0;
+    occurrences.set(fingerprint, occurrence + 1);
+    const id = `nc_${await sha256Hex(`${AI_GROUPING_VERSION}:${fingerprint}:${occurrence}`)}`;
+    chunks.push({
+      ...scope,
+      id,
+      text,
+      fingerprint,
+      headingPath: candidates[group.firstIndex].headingPath,
+      contextBefore: contextBefore(candidates, group.firstIndex, contextChars),
+      contextAfter: contextAfter(candidates, group.lastIndex, contextChars),
+      start: group.start,
+      end: group.end,
+    });
+  }
+  return chunks;
+}
+
+export async function chunkNotes(
+  notes: Pick<CharacterNotes, 'entries' | 'general'>,
+  options: ChunkNotesOptions,
+): Promise<NoteChunk[]> {
+  const chunks: NoteChunk[] = [];
+  for (const entry of notes.entries) {
+    chunks.push(...await chunkDocument(entry.detail ?? '', {
+      characterId: options.characterId,
+      entryId: entry.id,
+      kind: 'entry',
+    }, options));
+  }
+  chunks.push(...await chunkDocument(notes.general ?? '', {
+    characterId: options.characterId,
+    entryId: null,
+    kind: 'general',
+  }, options));
+  return chunks;
+}

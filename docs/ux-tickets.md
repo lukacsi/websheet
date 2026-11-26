@@ -191,6 +191,24 @@ Actionable tickets based on the visual UX review (`review/UX-REVIEW.md`). Each i
 
 ---
 
+## UX-12: Whole-site visual QA and usability regressions
+
+**Audit:** `docs/site-qa-20261107.md` (nine findings).
+
+**Completed:** Restore real sheet scrolling; bound mobile wizard tables and show
+compact progress; correct guided validation; distinguish failed/missing loads
+with retry and safe recovery download; label controls and the reference dialog;
+repair gold contrast; provide writing focus without losing saved preferences or
+capture; move/deduplicate notifications; add a not-found route.
+
+**Verification:** Full regressions, notes parity, type-check/build and scoped lint
+pass. Actual wheel and emulated touch scrolling, guided creation, recovery,
+search races and focus preference preservation pass. Independent gate:
+**PASS-WITH-NOTES**. Evidence and physical-device/testing limits:
+`docs/site-qa-fixes-20261107.md`.
+
+---
+
 ## Priority Order
 
 | # | Ticket | Impact | Verdict |
@@ -206,3 +224,9 @@ Actionable tickets based on the visual UX review (`review/UX-REVIEW.md`). Each i
 | 9 | ~~UX-09~~ | ~~"Not found" tooltips look broken~~ | **Done** |
 | 10 | ~~UX-10~~ | ~~Load page feels unfinished~~ | **Done** |
 | 11 | ~~UX-11~~ | ~~Color consistency sweep~~ | **Done** |
+| 12 | ~~UX-12~~ | ~~Whole-site QA: scrolling, wizard, recovery, accessibility and mobile writing~~ | **Done** |
+| 13 | ~~UX-13~~ | ~~Start session logs directly; default captures go into the active log. Keep legacy references and place Notes between Features and About.~~ | **Done in private preview** |
+| 14 | ~~UX-14~~ | ~~Restore at-a-glance sidebars on wide gameplay tabs; keep Notes full-width and compact sheets drawer-based.~~ | **Done in private preview** |
+| 15 | ~~UX-15~~ | ~~Show remaining HP in the play dock, with gold at half health and red at one quarter.~~ | **Done in private preview** |
+| 16 | ~~UX-16~~ | ~~Explore session logs and references as a constellation, table or timeline. Filter connections and inspect a note before opening it.~~ | **Done in private preview** |
+| 17 | ~~UX-17~~ | ~~Player journal V2: pick up a session from Overview, write and capture at the desk, browse references separately.~~ | **Done in private preview** |

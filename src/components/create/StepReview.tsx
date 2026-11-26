@@ -90,6 +90,7 @@ export function StepReview() {
       <Divider color="dark.4" />
 
       {/* Ability scores table */}
+      <Table.ScrollContainer minWidth={420}>
       <Table withTableBorder withColumnBorders verticalSpacing="xs" horizontalSpacing="sm">
         <Table.Thead>
           <Table.Tr>
@@ -117,6 +118,7 @@ export function StepReview() {
           })}
         </Table.Tbody>
       </Table>
+      </Table.ScrollContainer>
 
       {/* Proficiencies */}
       {cls && (

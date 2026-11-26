@@ -1,5 +1,162 @@
 # Notes — WebSheet
 
+## 2026-11-17: Public benchmark complete, no model promotion
+
+[Report, methods and accounting](docs/preview-ai-public-benchmark-20261117.md):
+24 unique attempts, no retries; both models failed all ten positive cases.
+Each had three valid empty outputs and nine invalid attempts; neither is quality-qualified.
+Known benchmark cost is $0.002978; the $0.19 unknown timeout hold remains preserved,
+not spend, alongside $0.08 older holds. No default switch or model promotion.
+No proposal accepts, character writes, Git writes or deployment; prior history retained.
+
+## 2026-11-17: Bounded DeepSeek comparison completed, no promotion
+
+Owner-authorized comparison completed four paid calls (one inspected pilot,
+then three), with no retries, accepts or character writes. Four matched groups
+out of 17 don't establish a quality winner: DeepSeek returned four valid reviews,
+two empty. Qwen remains default, but neither model is quality-qualified.
+Shared-ledger migration preserved all eight historical rows and unknown reserves;
+November reconciled spend is $0.000556, with $0.08 still reserved, not an invoice.
+Full verification/build and independent gate passed. No commit or deployment;
+preview left offline. A reviewed identity/alias/relation gold set is needed next.
+See [comparison scope, results and limits](docs/preview-ai-evaluation-20261117.md).
+
+## 2026-11-07 — Whole-site QA findings repaired
+
+All nine findings from `docs/site-qa-20261107.md` are repaired. Real section
+scrolling works again; guided creation fits phones and validates class skills;
+failed reads show retry/recovery instead of a blank saved editor. Controls and
+reference dialogs have names, gold actions meet sampled contrast checks, and
+notifications no longer stack over the header. Writing focus keeps Save/Create,
+Exit and recovery available without replacing saved mode/context/capture.
+
+Full regressions, notes parity, scoped lint and build/typecheck pass. Real wheel
+input on all panels, direct emulated touch, 24 workflow checks, 31 fix checks,
+wizard completion and explicit preference preservation pass. Independent gate:
+**PASS-WITH-NOTES**; physical devices, real assistive technology and production
+remain unchecked. Details: `docs/site-qa-fixes-20261107.md`.
+No store reset, paid AI, commit or deployment. Existing dirty work is preserved.
+
+## 2026-11-07 — Coherent refined-fantasy UI pass
+
+Owner chose **Refined fantasy journal**. Consolidated the app/sheet chrome,
+removed tab-dependent sidebar layouts, gave character editors one drawer home,
+and simplified Notes and entry pages around the shared warm serif system.
+Functionality and explicit view preferences are retained; fresh notes default to
+Write with Context closed. No owner-data changes or deployment.
+
+Full regressions plus notes parity, scoped lint and build/typecheck pass. Final
+36 synthetic browser captures have no recorded page overflow/errors or AI
+extraction calls; HP Undo and drawer checkbox state/geometry were exercised on
+desktop/phone. One reviewer: **PASS** after fixing its checkbox-sizing blocker.
+Evidence, scope and limits: `docs/ui-redesign-20261107.md`. Sidebar connectivity,
+physical keyboard/touch verification and the inherited bundle advisory remain.
+
+## 2026-11-07 — AI cross-scope submission wedge fixed
+
+- `submitSerially` now releases a pending job from another character or entry
+  before polling, including jobs retained by late stale responses. Same-scope
+  Stop/resume, rate pacing and uncertain-request refusal are unchanged.
+- Failing-first regression now passes: submission11, grouping12, workspace18,
+  fake-provider44; TypeScript/build and scoped ESLint pass. Actual React-hook browser
+  checks passed for character/entry switches and late stale responses.
+- Independent correctness gate: **PASS**, no blockers. Follow-up from
+  `docs/preview-ai-grouping-gate-20261027.md` closed; live quality evaluation
+  remains paused. No service restart, paid call, data/accounting reset, Git write
+  or deployment. Releasing browser pending state does not cancel the server job.
+
+## 2026-10-27 — Controlled live AI evaluation (paused)
+
+Owner installed the ignored server-only key, then authorized all-source testing
+and refinement. Restored the same private store in owned tmux
+`websheet-preview-ai-test`, without linger/account/global service changes.
+Raw campaign sources/results stay private and are not reproduced here.
+
+Implemented shared AI-only exact grouping (248blocks ->17groups on corpus),
+full structured-context cache identity, serial/rate-aware abortable submission
+and Stop control. Full regressions/build/scoped lint/diagnostics pass; source
+gate PASS-WITH-NOTES in `docs/preview-ai-grouping-gate-20261027.md`.
+
+Live Qwen baseline paused8/17:5review(2empty),1duplicate rejection,1timeout,
+1HTTP failure. No proposal applied; source/owner data unchanged; test consent
+disabled after archiving. Accounted$0.000886 and outstanding$0.08reserves retained,
+NOT a confirmed invoice. No retries/fallback/DeepSeek dispatch or ledger reset.
+
+Next: explicit accounted0731A/B decision or a bounded versioned Qwen prompt
+experiment; do not blindly resume `.preview/ai-smoke-20261027/baseline-batch.js`.
+Keep prior charges/reserves. Source-gate follow-up: a retained missing previous-
+scope job can wedge the UI lane until remount; fix with scoped regression before
+wider rollout. See `docs/preview-ai-evaluation-20261027.md` and private receipt.
+
+## 2026-10-20 — Private preview parity correction
+
+Completed in `websheet-session-workspace`, branch
+`feat/session-workspace-preview`: full Outline page inside Notes; restored typed
+capture/navigation/filter/recency/hierarchy controls; compact play context and
+per-class casting/shared/Pact quick controls; Home/action/tab/kind polish.
+Owned preview notes cap raised safely to 1000000 characters, without resetting
+records. No live data writes, deployment, staging or commits.
+
+Full regressions, build/typecheck, scoped lint/diagnostics and real browser QA
+passed; independent gate **PASS-WITH-NOTES**, no blockers. Receipts:
+`docs/preview-parity-gate-20261020.md` and
+`~/AI/Chat/websheet-review-20261020/parity-qa-20261020.md`.
+
+Follow-ups, not added to this wave:
+- Move workspace-view persistence out of the React state updater for purity.
+- Throttle Outline scroll persistence only if profiling shows a real problem.
+- Existing optional-wizard phone ability-table overflow and dense tablet /
+  narrow-short layouts remain; actual OS keyboard and paid AI quality untested.
+- No AI hierarchy-guard fix is needed: proposal/accepted-link enum excludes
+  contains, server validation and a rejected-contains regression already cover it.
+
+## 2026-04-16 — Notes system full redesign + code review
+
+**Context:** User wanted to "nail note taking and multiclassing". Did comprehensive code review, then reenvisioned notes from scratch.
+
+**Analysis:**
+Code review found 5 HIGH severity issues:
+1. Passphrase: unsalted SHA-256 (dictionary-attackable)
+2. `save` closure reads stale `savedId` instead of `savedIdRef.current`
+3. `notes: string | CharacterNotes` union leaks PB serialization into domain
+4. `LoadCharacter.tsx:74` uses inline escape, not shared `escapeFilter`
+5. `CreatureDetail.tsx` uses `any` — array maps throw if fields absent
+
+Note-taking redesign evolved through several iterations → ended at Option B:
+- **Unified entry pool** (`CharacterNotes.entries: NoteEntry[]`) — NPCs, quests, loot, locations, notes, session logs all share one array
+- **Hierarchy via `links` with `kind='contains'`** (not `parentId`) — same entry can appear under multiple parents
+- **Semantic relationships** use the same `links[]` with free-text `kind`
+- Two views: **List** (flat, searchable, filtered by type chips) + **Outline** (tree from `contains` links)
+- **EntryDrawer** for deep detail editing with tags, links, backrefs, "Nested under" panel
+- Quick-capture bar at top (session by default, any type pickable)
+- General scratchpad collapsible at bottom
+
+Multiclassing: seven `.classes[0]` hardcodes across the app — data model supports multiclass but UI doesn't. Deferred to next session.
+
+**Decisions:**
+- Removed `MindMap.tsx` + `MindMapNode` from live data model (kept types for legacy migration)
+- Removed `parentId`/`order` from `NoteEntry` — hierarchy is just a special link kind
+- `contains` links filtered out of drawer's "Linked to" panel (shown in "Nested under" instead)
+- Migration chain handles 4 shapes: raw string → per-type strings → per-type arrays → unified pool with contains links
+
+**Done:**
+- Code review saved → `docs/code-review-2026-04-15.md`
+- Roadmap saved → `docs/roadmap-notes-and-multiclass.md`
+- Created: `EntryDrawer.tsx`, `Outline.tsx`, `Outline.module.css`, `QuickSearch.tsx`, `Lookup.tsx`, `notes-migration.ts`
+- Rewrote: `NotesSection.tsx`, `types/character.ts`, `CharacterSheet.tsx`, `hooks/useCharacterSheet.ts`
+- Deleted: `MindMap.tsx`, `MindMap.module.css`
+- Build green throughout (880-885kB, same warning about code-splitting)
+
+**Outstanding (next session):**
+- Commit current changes (15 modified + 6 new src files, plus 2 new docs files)
+- Address the 5 HIGH review issues
+- Multiclass de-hardcode (7 `.classes[0]` sites in `CharacterSheet.tsx`, `useCharacterSheet.ts`, `FeaturesSection.tsx`, `CombatFeaturesSection.tsx`)
+- Level-up flow
+- Test the outline migration path with real existing data
+- Bundle size optimization (875kB → code-split candidates: Mantine icons, wiki detail views)
+
+---
+
 ## 2026-03-09 — UX Review Round 2 (Functional Testing, ALL 13 Classes)
 
 **Context:** Professional UX/UI review of WebSheet post-redesign. 13 rounds of testing covering all D&D 5e classes. Goal: find all functional gaps, edge cases, and automation opportunities.

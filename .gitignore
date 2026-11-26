@@ -25,9 +25,21 @@ dist-ssr
 
 # PocketBase
 pocketbase
+pb_data/*-shm
+pb_data/*-wal
 
 # 5e.tools data (cloned repo)
 data/
+
+# Isolated preview runtime (synthetic store, state, evidence)
+.preview/
+preview-evidence/
+
+# Durable preview AI accounting (outside the launcher-recreated .preview/)
+.preview-ai/
+
+# Server-only preview provider key (worktree-local; never Vite)
+.env.ai
 
 # Environment
 .env

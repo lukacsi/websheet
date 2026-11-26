@@ -5,12 +5,11 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <Title
       order={5}
-      tt="uppercase"
       size="sm"
-      c="parchment.4"
-      mt="sm"
-      mb="xs"
-      style={{ borderLeft: '3px solid var(--mantine-color-parchment-6)', paddingLeft: 8, letterSpacing: '1px' }}
+      c="parchment.2"
+      mt="md"
+      mb="sm"
+      style={{ paddingBottom: 'var(--mantine-spacing-xs)', borderBottom: '1px solid var(--journal-rule)', letterSpacing: '0.03em' }}
     >
       {children}
     </Title>

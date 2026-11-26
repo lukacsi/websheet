@@ -1,0 +1,80 @@
+.panel {
+  min-width: 0;
+  margin-top: var(--mantine-spacing-lg);
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--journal-rule);
+  color: var(--mantine-color-parchment-1);
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin-block: var(--mantine-spacing-md);
+}
+
+.warning {
+  margin-block: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding-left: var(--mantine-spacing-sm);
+  border-left: 1px solid var(--mantine-color-gold-4);
+}
+
+.job, .reviewEntry {
+  min-width: 0;
+  margin: 0;
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--journal-rule);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-dark-7);
+}
+
+.summary {
+  cursor: pointer;
+  color: var(--mantine-color-gold-2);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.proposal {
+  min-width: 0;
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--journal-rule);
+}
+
+.quote {
+  margin: var(--mantine-spacing-xs) 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-left: 1px solid var(--mantine-color-gold-4);
+  background: var(--mantine-color-dark-8);
+  color: var(--mantine-color-parchment-2);
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.button, .actions > button {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--mantine-control-height-md);
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.button span, .actions > button span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.actions > button { flex: 1 1 auto; }
+.reviewBody { overflow-wrap: anywhere; }
+.modalTitle { font-weight: 600; color: var(--mantine-color-gold-2); }
+.reviewEntry legend { padding-inline: var(--mantine-spacing-xs); color: var(--mantine-color-gold-2); }

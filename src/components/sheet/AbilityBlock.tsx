@@ -69,6 +69,7 @@ export function AbilityBlock({
             <Group gap={4} justify="center" mt={4}>
               <Checkbox
                 size="xs"
+                aria-label={`${ABILITY_NAMES[key]} saving throw proficiency`}
                 checked={proficient}
                 onChange={() => toggleSaveProf(key)}
                 title="Saving throw proficiency"
