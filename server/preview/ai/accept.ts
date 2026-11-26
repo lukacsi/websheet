@@ -78,6 +78,12 @@ export function buildAcceptedDelta(
     targetId: resolve(relation.to),
     kind: relation.kind,
   }));
+  const updates = (proposals.updates ?? []).map((update) => {
+    if (!existingIds.has(update.entryId) || update.entryId === job.entryId) {
+      throw new PreviewHttpError(409, 'ai_source_stale', 'An updated entry no longer exists');
+    }
+    return { entryId: update.entryId, fact: update.fact, quote: update.evidence[0]?.quote ?? '' };
+  });
   return {
     acceptedJobId: job.id,
     characterId: job.characterId,
@@ -88,6 +94,7 @@ export function buildAcceptedDelta(
     },
     newEntries,
     links,
+    ...(updates.length ? { updates } : {}),
     tempIdMap: Object.fromEntries(tempIdMap),
   };
 }

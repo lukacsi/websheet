@@ -11,6 +11,7 @@ import { z } from 'zod';
 import {
   NOTE_ENTRY_TYPES,
   PREVIEW_AI_RELATION_KINDS,
+  PREVIEW_AI_MAX_UPDATES,
   PREVIEW_AI_TEMP_ID_PATTERN,
 } from '../../../src/types/preview-ai';
 
@@ -164,8 +165,22 @@ export const PROPOSAL_RESPONSE_FORMAT = {
 export const COMPACT_PROPOSAL_JSON_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['newEntities'],
+  required: ['newEntities', 'updates'],
   properties: {
+    updates: {
+      type: 'array',
+      maxItems: PREVIEW_AI_MAX_UPDATES,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'fact', 'quote'],
+        properties: {
+          id: { type: 'string', minLength: 1, maxLength: 128 },
+          fact: { type: 'string', minLength: 1, maxLength: 240 },
+          quote: { type: 'string', minLength: 1, maxLength: 240 },
+        },
+      },
+    },
     newEntities: {
       type: 'array',
       maxItems: 16,
@@ -231,6 +246,9 @@ export const SYSTEM_PROMPT = [
   'detail is one short sentence in the language of the note, using only facts from note.text.',
   'quote is one short phrase copied character for character from note.text (not from context), without ellipses, that supports the card.',
   'Use tempId values beginning with "tmp_". Prefer the most important cards when there are more than the schema allows.',
+  'updates: new facts this note gives about an entry in knownEntities, such as what they did, revealed, gained, lost or became, or where they went. Never a new card for a known entry.',
+  'For an update, id is that entry\'s id from knownEntities; fact is one sentence of at most 20 words with the single most important new fact, in the language of the note, using only note.text and nothing already in that entry\'s detail; quote is copied from note.text like a card quote and must state that same fact.',
+  'At most one update per known entry. Skip mere mentions (being present, greeting the party, being talked about) and anything about the player characters.',
   'Do not invent IDs, URLs, tools, filesystem paths, or facts not present in the note chunk.',
-  'Return an empty newEntities array when nothing is supported.',
+  'Return empty newEntities and updates arrays when nothing is supported.',
 ].join('\n');

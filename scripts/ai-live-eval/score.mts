@@ -17,13 +17,14 @@ const same = (a: string, b: string) => {
 
 for (const file of process.argv.slice(2)) {
   const run = JSON.parse(readFileSync(file, 'utf8'));
-  const totals = { tp: 0, fn: 0, fp: 0, neutral: 0, typeOk: 0, typeBad: 0, relOk: 0, relExpected: 0, relOther: 0, failedChunks: 0, chunks: 0, cost: 0, crossChunkDupes: 0 };
+  const totals = { tp: 0, fn: 0, fp: 0, neutral: 0, typeOk: 0, typeBad: 0, relOk: 0, relExpected: 0, relOther: 0, failedChunks: 0, chunks: 0, cost: 0, crossChunkDupes: 0, updates: 0 };
   console.log(`\n=== ${file} (${run.model}) ===`);
   for (const result of run.results) {
     const fixture = SESSIONS.find((s) => s.key === result.key)!;
     const codexNames = Object.keys(result.ids);
     const proposed: { name: string; type: string; aliases: string[]; detail: string; chunk: number; tempId: string }[] = [];
     const relations: { from: string; kind: string; to: string }[] = [];
+    const updates: { name: string; fact: string; quote: string; chunk: number }[] = [];
     result.chunks.forEach((chunk: any, index: number) => {
       totals.chunks++; totals.cost += chunk.usage?.costMicros ?? chunk.micros ?? 0;
       const usable = chunk.state === 'review' || (RAW && chunk.state === 'rejected' && chunk.proposals);
@@ -33,6 +34,7 @@ for (const file of process.argv.slice(2)) {
       for (const e of chunk.proposals.newEntities) { temp.set(e.tempId, e.name); proposed.push({ ...e, chunk: index + 1 }); }
       const ref = (r: any) => r.ref === 'source' ? 'party' : r.ref === 'new' ? temp.get(r.tempId) ?? r.tempId : codexNames.find((n) => result.ids[n] === r.id) ?? r.id;
       for (const r of chunk.proposals.relations) relations.push({ from: ref(r.from), kind: r.kind, to: ref(r.to) });
+      for (const u of chunk.proposals.updates ?? []) updates.push({ name: codexNames.find((n) => result.ids[n] === u.entryId) ?? u.entryId, fact: u.fact, quote: u.evidence?.[0]?.quote ?? '', chunk: index + 1 });
     });
     // cross-chunk duplicates (same name proposed in two chunks of one session)
     const seen = new Map<string, number>();
@@ -73,10 +75,12 @@ for (const file of process.argv.slice(2)) {
       console.log(`    --- resulting Codex additions (${merged.size} cards from ${proposed.length} proposals) ---`);
       for (const m of merged.values()) console.log(`    · [${m.type}] ${m.name}${m.aliases.size ? ` (aka ${[...m.aliases].join(', ')})` : ''} — ${m.detail.slice(0, 90)}${m.chunks.size > 1 ? `  [in ${m.chunks.size} chunks]` : ''}`);
     }
+    for (const u of updates) lines.push(`    UPD   ${u.name} += "${u.fact}"  ← "${u.quote.slice(0, 80)}" (call ${u.chunk})`);
+    totals.updates += updates.length;
     console.log(lines.join('\n'));
   }
   const precision = totals.tp / Math.max(1, totals.tp + totals.fp);
   const recall = totals.tp / Math.max(1, totals.tp + totals.fn);
   console.log(`\n  TOTAL entities: hit ${totals.tp}, missed ${totals.fn}, false+ ${totals.fp}, neutral ${totals.neutral} → precision ${(precision * 100).toFixed(0)}%, recall ${(recall * 100).toFixed(0)}%; type correct ${totals.typeOk}/${totals.typeOk + totals.typeBad}`);
-  console.log(`  relations: expected found ${totals.relOk}/${totals.relExpected}, other ${totals.relOther}; failed chunks ${totals.failedChunks}/${totals.chunks}; cross-chunk dupes ${totals.crossChunkDupes}; cost ${totals.cost} micro-USD`);
+  console.log(`  relations: expected found ${totals.relOk}/${totals.relExpected}, other ${totals.relOther}; failed chunks ${totals.failedChunks}/${totals.chunks}; cross-chunk dupes ${totals.crossChunkDupes}; updates ${totals.updates}; cost ${totals.cost} micro-USD`);
 }

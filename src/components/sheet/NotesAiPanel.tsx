@@ -23,6 +23,7 @@ const droppedReasons: Record<string, string> = {
   duplicate_existing_entity: 'already in your Codex', already_proposed: 'already suggested from another part of this session', duplicate_proposed_entity: 'suggested twice', duplicate_relation: 'suggested twice',
   relation_unknown_endpoint: 'pointed at something unknown', self_relation: 'pointed at itself', invalid_proposal_schema: 'malformed',
   invalid_entity_name: 'no name', duplicate_temporary_id: 'malformed', too_many_entities: 'over the limit', too_many_relations: 'over the limit',
+  update_unknown_entry: 'pointed at something unknown', duplicate_update: 'suggested twice', already_known: 'already in that entry', too_many_updates: 'over the limit',
 };
 function droppedSummary(dropped: NonNullable<PreviewAiJob['dropped']>): string {
   const reasons = [...new Set(dropped.map((item) => droppedReasons[item.code] ?? 'failed a check'))];
@@ -59,10 +60,11 @@ export function NotesAiPanel({ sheet, entryId, active, variant = 'entry' }: { sh
     <Stack gap="sm">{jobs.map((job) => <details className={styles.job} key={job.id} open={job.state === 'review' && !job.accepted}>
       <summary className={styles.summary}>{jobLabels[job.state]}{job.accepted ? ' · opened for review' : ''}{job.cacheHit ? ' · reused result' : ''}</summary>
       {job.error && <Text role="alert" c="red.3" size="sm">{job.error.code}: {job.error.message}</Text>}
-      {job.state === 'review' && !job.error && job.proposals && !job.proposals.newEntities.length && !job.proposals.relations.length && <Text size="sm">{job.dropped?.length ? 'Analysis completed, but no suggestion passed the checks.' : 'Analysis completed. No additions suggested for this saved text.'}</Text>}
+      {job.state === 'review' && !job.error && job.proposals && !job.proposals.newEntities.length && !job.proposals.relations.length && !job.proposals.updates?.length && <Text size="sm">{job.dropped?.length ? 'Analysis completed, but no suggestion passed the checks.' : 'Analysis completed. No additions suggested for this saved text.'}</Text>}
       {job.state === 'review' && !!job.dropped?.length && <Text size="xs" c="ash.4" mt={4}>{droppedSummary(job.dropped)}</Text>}
       {job.proposals && <Stack gap="xs">
         {job.proposals.newEntities.map((entity) => <div className={styles.proposal} key={entity.tempId}><Text fw={600}>{entity.name}</Text><Text size="xs" c="gold.2">{NOTE_TYPE_CONFIG[entity.type].label}</Text><Text size="sm">{entity.detail}</Text>{entity.evidence.length > 0 && <Text size="xs" c="ash.3" mt="xs">Exact saved-source quotes</Text>}{entity.evidence.map((evidence, index) => <blockquote className={styles.quote} key={index}>{evidence.quote}</blockquote>)}</div>)}
+        {job.proposals.updates?.map((update) => <div className={styles.proposal} key={`update-${update.entryId}`}><Text fw={600}>{sheet.character.notes.entries.find((entry) => entry.id === update.entryId)?.name ?? 'Unknown entry'}</Text><Text size="xs" c="gold.2">New fact for an existing entry</Text><Text size="sm">{update.fact}</Text>{update.evidence.length > 0 && <Text size="xs" c="ash.3" mt="xs">Exact saved-source quotes</Text>}{update.evidence.map((evidence, index) => <blockquote className={styles.quote} key={index}>{evidence.quote}</blockquote>)}</div>)}
         {job.proposals.relations.map((relation, index) => <div className={styles.proposal} key={index}><Text size="sm">{referenceName(relation.from, sheet.character.notes.entries, job.proposals?.newEntities ?? [])} → {relation.kind.replaceAll('_', ' ')} → {referenceName(relation.to, sheet.character.notes.entries, job.proposals?.newEntities ?? [])}</Text>{relation.evidence.length > 0 && <Text size="xs" c="ash.3" mt="xs">Exact saved-source quotes</Text>}{relation.evidence.map((evidence, i) => <blockquote className={styles.quote} key={i}>{evidence.quote}</blockquote>)}</div>)}
       </Stack>}
       <Group gap="xs" mt="sm" className={styles.actions}>
@@ -79,13 +81,20 @@ export function NotesAiPanel({ sheet, entryId, active, variant = 'entry' }: { sh
   </section>;
 }
 
-function DeltaReview({ delta, busy, onApply, existing }: { delta: PreviewAiAcceptedDelta; busy: boolean; onApply: (chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>) => void; existing: NoteEntry[] }) {
+function DeltaReview({ delta, busy, onApply, existing }: { delta: PreviewAiAcceptedDelta; busy: boolean; onApply: (chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>, updates: Map<number, string>) => void; existing: NoteEntry[] }) {
   // Another part of the session (or an earlier review) may already have added a card with this name.
   const taken = new Set(existing.filter((entry) => !delta.newEntries.some((added) => added.id === entry.id)).flatMap((entry) => [entry.name, ...entityAliases(entry)]).map(normalizeEntityTerm));
   const isTaken = (entry: NoteEntry) => [entry.name, ...(entry.aliases ?? [])].some((surface) => taken.has(normalizeEntityTerm(surface)));
   const [chosen, setChosen] = useState(new Set(delta.newEntries.filter((entry) => !isTaken(entry)).map((entry) => entry.id)));
   const [edits, setEdits] = useState(new Map<string, Partial<NoteEntry>>());
   const [links, setLinks] = useState(new Set(delta.links.map((_, index) => index)));
+  const deltaUpdates = delta.updates ?? [];
+  // Index -> fact to append; an unticked update is absent.
+  const [updates, setUpdates] = useState(new Map(deltaUpdates.map((update, index) => [index, update.fact])));
+  const [updateText, setUpdateText] = useState(deltaUpdates.map((update) => update.fact));
+  const entryName = (id: string) => existing.find((entry) => entry.id === id)?.name ?? 'Unknown entry';
+  function toggleUpdate(index: number, on: boolean) { const next = new Map(updates); if (on) next.set(index, updateText[index]); else next.delete(index); setUpdates(next); }
+  function editUpdate(index: number, text: string) { setUpdateText((current) => current.map((value, i) => i === index ? text : value)); if (updates.has(index)) setUpdates((current) => new Map(current).set(index, text)); }
   function edit(id: string, patch: Partial<NoteEntry>) { setEdits((current) => new Map(current).set(id, { ...current.get(id), ...patch })); }
   return <Stack>
     <Text size="sm">Choose and edit proposed entries. Only these additions are merged into your latest notes. Existing facts, prose and hierarchy are never replaced.</Text>
@@ -98,8 +107,13 @@ function DeltaReview({ delta, busy, onApply, existing }: { delta: PreviewAiAccep
       <TagsInput label="Suggested aliases" value={edits.get(entry.id)?.aliases ?? entry.aliases ?? []} onChange={(aliases) => edit(entry.id, { aliases })} />
       <TagsInput label="Suggested tags" value={edits.get(entry.id)?.tags ?? entry.tags ?? []} onChange={(tags) => edit(entry.id, { tags })} />
     </Stack></fieldset>)}
+    {deltaUpdates.map((update, index) => <fieldset key={`update-${index}`} className={styles.reviewEntry}><legend>{entryName(update.entryId)} · new fact</legend><Stack gap="sm">
+      <Checkbox label={`Add to ${entryName(update.entryId)}`} checked={updates.has(index)} onChange={(event) => toggleUpdate(index, event.currentTarget.checked)} />
+      <Textarea label="Fact to append (existing text is kept)" autosize minRows={2} maxRows={6} value={updateText[index]} onChange={(event) => editUpdate(index, event.currentTarget.value)} />
+      {update.quote && <blockquote className={styles.quote}>{update.quote}</blockquote>}
+    </Stack></fieldset>)}
     {delta.links.map((link, index) => <Checkbox key={index} label={`Include relation: ${delta.newEntries.find((entry) => entry.id === link.sourceId)?.name ?? 'Existing source'} → ${link.kind} → ${delta.newEntries.find((entry) => entry.id === link.targetId)?.name ?? 'Existing target'}`} checked={links.has(index)} onChange={(event) => { const next = new Set(links); if (event.currentTarget.checked) next.add(index); else next.delete(index); setLinks(next); }} />)}
-    <Text size="sm" c="ash.3">Selected: {chosen.size} entries · {links.size} relations. Relations to excluded entries are skipped.</Text>
-    <Button className={styles.button} disabled={busy} onClick={() => onApply(chosen, edits, links)}>Apply chosen additions to latest notes</Button>
+    <Text size="sm" c="ash.3">Selected: {chosen.size} entries{deltaUpdates.length ? ` · ${updates.size} facts for existing entries` : ''} · {links.size} relations. Relations to excluded entries are skipped.</Text>
+    <Button className={styles.button} disabled={busy} onClick={() => onApply(chosen, edits, links, updates)}>Apply chosen additions to latest notes</Button>
   </Stack>;
 }

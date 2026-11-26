@@ -156,7 +156,7 @@ export function useNotesAi(sheet: ReturnType<typeof useCharacterSheet>, entryId:
     if (response.delta.characterId !== scope || response.delta.acceptedJobId !== job.id || response.delta.source.entryId !== job.entryId || response.delta.source.chunkId !== job.chunkId || response.delta.source.fingerprint !== chunk.fingerprint) throw new Error('Suggestion scope mismatch. Nothing applied.');
     setPending(response.delta);
   }
-  async function apply(chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>, publication: AiPublication) {
+  async function apply(chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>, updates: Map<number, string>, publication: AiPublication) {
     const delta = pending;
     if (!delta || delta.characterId !== scope || sheet.saveStatus.state !== 'saved' || !sheet.lastSavedCharacter || !sourceIsSaved(sheet.character.notes, sheet.lastSavedCharacter.notes, delta.source.entryId)) throw new Error('Notes changed during review. Save and review the source again.');
     const chunks = await entryChunks(sheet.lastSavedCharacter.notes, scope, delta.source.entryId);
@@ -168,7 +168,9 @@ export function useNotesAi(sheet: ReturnType<typeof useCharacterSheet>, entryId:
     if (names.some((name) => !name) || new Set(names).size !== names.length) throw new Error('Names must be nonempty and unique.');
     const existingNames = new Set(current.character.notes.entries.filter((entry) => !chosen.has(entry.id)).flatMap((entry) => [entry.name, ...entityAliases(entry)]).map(normalizeEntityTerm));
     if (names.some((name) => existingNames.has(normalizeEntityTerm(name)))) throw new Error('An existing note already uses that name or alias. Nothing applied.');
-    current.update({ notes: mergeReviewedDelta(current.character.notes, { ...delta, links: delta.links.filter((_, index) => links.has(index)) }, chosen, edits) });
+    const chosenUpdates = (delta.updates ?? []).flatMap((update, index) => updates.has(index) ? [{ ...update, fact: updates.get(index)!.trim() }] : []).filter((update) => update.fact);
+    if (chosenUpdates.some((update) => !current.character.notes.entries.some((entry) => entry.id === update.entryId))) throw new Error('An entry to update no longer exists. Nothing applied.');
+    current.update({ notes: mergeReviewedDelta(current.character.notes, { ...delta, links: delta.links.filter((_, index) => links.has(index)), updates: chosenUpdates }, chosen, edits) });
     setPending(null);
     await load(publication);
   }
@@ -189,7 +191,7 @@ export function useNotesAi(sheet: ReturnType<typeof useCharacterSheet>, entryId:
     analyze: () => run((publication) => analyzeSaved(true, publication)),
     action: (job: PreviewAiJob, action: 'cancel' | 'dismiss') => run(async (publication) => { await previewAiClient.action(scope, job.id, action, publication.signal); if (publication.current()) await load(publication); }),
     accept: (job: PreviewAiJob) => run((publication) => accept(job, publication)),
-    apply: (chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>) => run((publication) => apply(chosen, edits, links, publication)),
+    apply: (chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, links: Set<number>, updates: Map<number, string>) => run((publication) => apply(chosen, edits, links, updates, publication)),
     closeReview: () => { manual.current?.finish(); setBusy(false); setPending(null); },
   };
 }

@@ -13,6 +13,8 @@
  */
 
 import {
+  PREVIEW_AI_MAX_UPDATES,
+  previewAiEntryUpdateProposalSchema,
   previewAiNewEntityProposalSchema,
   previewAiRelationProposalSchema,
   type PreviewAiEntityRef,
@@ -22,7 +24,7 @@ import { normalizeEntityTerm } from '../../../src/utils/notes-analysis/entities'
 import { ProposalValidationError, type ProposalValidationContext } from './validation';
 
 export interface DroppedProposal {
-  kind: 'entity' | 'relation';
+  kind: 'entity' | 'relation' | 'update';
   /** Entity name, or "from → kind → to" for relations; never note text beyond a name. */
   label: string;
   code: string;
@@ -142,6 +144,44 @@ function expandCompact(item: unknown, chunkId: string): unknown {
 export interface FilterContext extends ProposalValidationContext {
   /** Names/aliases already proposed for other chunks of this entry. */
   alreadyProposed?: ReadonlyArray<{ name: string; aliases: readonly string[] }>;
+  /** Entries this chunk's earlier rounds already suggested an update for. */
+  alreadyUpdated?: readonly string[];
+  /** Detail excerpts the model saw, by entity id: a fact already there is not new. */
+  knownDetails?: Readonly<Record<string, string>>;
+}
+
+/** Compact update answers name the entry as `id` and carry one quote. */
+function expandUpdate(item: unknown, chunkId: string): unknown {
+  if (typeof item !== 'object' || item === null || Array.isArray(item)) return item;
+  const record = item as Record<string, unknown>;
+  if (record.evidence !== undefined || typeof record.quote !== 'string') return item;
+  const { id, quote, ...rest } = record;
+  return { ...rest, entryId: id, evidence: [{ chunkId, quote }] };
+}
+
+function filterUpdates(rawUpdates: unknown[], context: FilterContext, dropped: DroppedProposal[]): NonNullable<PreviewAiProposalSet['updates']> {
+  const byId = new Map(context.existingEntities.map((entity) => [entity.id, entity]));
+  const earlier = new Set(context.alreadyUpdated ?? []);
+  const updates: NonNullable<PreviewAiProposalSet['updates']> = [];
+  for (const item of rawUpdates.slice(0, PREVIEW_AI_MAX_UPDATES)) {
+    const parsed = previewAiEntryUpdateProposalSchema.safeParse(item);
+    const target = parsed.success ? byId.get(parsed.data.entryId) : undefined;
+    const label = target?.name ?? 'Unknown entry';
+    if (!parsed.success) { dropped.push({ kind: 'update', label, code: 'invalid_proposal_schema' }); continue; }
+    const fact = parsed.data.fact.replace(/\s+/gu, ' ').trim();
+    if (!target || target.id === context.sourceEntryId || target.type === 'session') { dropped.push({ kind: 'update', label, code: 'update_unknown_entry' }); continue; }
+    if (!fact) { dropped.push({ kind: 'update', label, code: 'invalid_proposal_schema' }); continue; }
+    if (updates.some((update) => update.entryId === target.id)) { dropped.push({ kind: 'update', label, code: 'duplicate_update' }); continue; }
+    if (earlier.has(target.id)) { dropped.push({ kind: 'update', label, code: 'already_proposed' }); continue; }
+    const known = fold(context.knownDetails?.[target.id] ?? '').folded;
+    const folded = fold(fact.replace(/[.!?]+$/u, '')).folded;
+    if (known && folded && known.includes(folded)) { dropped.push({ kind: 'update', label, code: 'already_known' }); continue; }
+    const evidence = locateEvidence(parsed.data.evidence, context);
+    if (typeof evidence === 'string') { dropped.push({ kind: 'update', label, code: evidence }); continue; }
+    updates.push({ entryId: target.id, fact, evidence });
+  }
+  for (let index = PREVIEW_AI_MAX_UPDATES; index < rawUpdates.length; index++) dropped.push({ kind: 'update', label: 'Update', code: 'too_many_updates' });
+  return updates;
 }
 
 export function filterProposalSet(raw: unknown, context: FilterContext): FilteredProposals {
@@ -151,7 +191,8 @@ export function filterProposalSet(raw: unknown, context: FilterContext): Filtere
   const record = raw as Record<string, unknown>;
   const rawEntities = Array.isArray(record.newEntities) ? record.newEntities.map((item) => expandCompact(item, context.chunkId)) : [];
   const rawRelations = Array.isArray(record.relations) ? record.relations.map((item) => expandCompact(item, context.chunkId)) : [];
-  if ((record.newEntities !== undefined && !Array.isArray(record.newEntities)) || (record.relations !== undefined && !Array.isArray(record.relations))) {
+  const rawUpdates = Array.isArray(record.updates) ? record.updates.map((item) => expandUpdate(item, context.chunkId)) : [];
+  if ((record.newEntities !== undefined && !Array.isArray(record.newEntities)) || (record.relations !== undefined && !Array.isArray(record.relations)) || (record.updates !== undefined && !Array.isArray(record.updates))) {
     throw new ProposalValidationError('invalid_proposal_schema', 'Provider proposals do not match the schema');
   }
 
@@ -230,5 +271,6 @@ export function filterProposalSet(raw: unknown, context: FilterContext): Filtere
   }
   for (let index = 16; index < rawRelations.length; index++) dropped.push({ kind: 'relation', label: 'Relation', code: 'too_many_relations' });
 
-  return { proposals: { newEntities, relations }, dropped, atCap: rawEntities.length >= MAX_ENTITIES };
+  const updates = filterUpdates(rawUpdates, context, dropped);
+  return { proposals: { newEntities, relations, ...(updates.length ? { updates } : {}) }, dropped, atCap: rawEntities.length >= MAX_ENTITIES };
 }

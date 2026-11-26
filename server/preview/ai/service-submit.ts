@@ -113,6 +113,7 @@ export class JobSubmitter {
       })
       .slice(0, 200);
     const proposedSurfaces = new Set(alreadyProposed.flatMap((entity) => [entity.name, ...entity.aliases]).map(normalizeEntityTerm));
+    const alreadyUpdated = [...new Set(sameChunk.flatMap((other) => (other.proposals!.updates ?? []).map((update) => update.entryId)))];
 
     const cached = store.cache.get(roundCacheKey(source.cacheKey, round));
     if (cached) {
@@ -121,6 +122,9 @@ export class JobSubmitter {
       const proposals = {
         newEntities: cached.proposals.newEntities.filter((entity) => keptTemp.has(entity.tempId)),
         relations: cached.proposals.relations.filter((relation) => [relation.from, relation.to].every((ref) => ref.ref !== 'new' || keptTemp.has(ref.tempId))),
+        ...(cached.proposals.updates?.some((update) => !alreadyUpdated.includes(update.entryId))
+          ? { updates: cached.proposals.updates.filter((update) => !alreadyUpdated.includes(update.entryId)) }
+          : {}),
       };
       const job = store.reviewJob(
         store.newJobId(),
@@ -182,6 +186,7 @@ export class JobSubmitter {
       source,
       prepared,
       ...(alreadyProposed.length ? { alreadyProposed } : {}),
+      ...(alreadyUpdated.length ? { alreadyUpdated } : {}),
       ...(round ? { round } : {}),
       state: 'queued' as const,
       createdAt: timestamp,

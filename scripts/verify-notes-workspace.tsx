@@ -107,6 +107,18 @@ check('review merge deduplicates repeated application and skips declined targets
   assert.deepEqual(mergeReviewedDelta(result, delta, new Set([addition.id]), new Map()), result);
   assert.deepEqual(mergeReviewedDelta(notes, delta, new Set(), new Map()), notes);
 });
+check('review merge appends chosen facts to existing entries without replacing prose', () => {
+  const withUpdate: PreviewAiAcceptedDelta = { ...delta, newEntries: [], links: [], updates: [{ entryId: npc.id, fact: 'She now distrusts the Keeper.', quote: 'distrusts' }] };
+  const result = mergeReviewedDelta(notes, withUpdate, new Set(), new Map(), '2026-11-26T00:00:00.000Z');
+  const updated = result.entries.find((entry) => entry.id === npc.id)!;
+  assert.equal(updated.detail, `${npc.detail.trimEnd()}\n\nShe now distrusts the Keeper.`);
+  assert.equal(updated.updatedAt, '2026-11-26T00:00:00.000Z');
+  assert.deepEqual({ ...updated, detail: npc.detail, updatedAt: npc.updatedAt }, npc, 'nothing else changes');
+  assert.equal(result.entries[0], notes.entries[0], 'untouched entries keep their identity');
+  assert.deepEqual(mergeReviewedDelta(result, withUpdate, new Set(), new Map(), '2026-12-01T00:00:00.000Z'), result, 'applying again adds nothing');
+  const blank = { ...notes, entries: notes.entries.map((entry) => entry.id === npc.id ? { ...entry, detail: '' } : entry) };
+  assert.equal(mergeReviewedDelta(blank, withUpdate, new Set(), new Map()).entries.find((entry) => entry.id === npc.id)!.detail, 'She now distrusts the Keeper.');
+});
 check('source guard rejects unsaved source / deleted source / context change', () => {
   assert.equal(sourceIsSaved(notes, notes, session.id), true);
   assert.equal(sourceIsSaved({ ...notes, general: 'unsaved' }, notes, session.id), false);

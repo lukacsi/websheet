@@ -36,6 +36,12 @@ export interface SavedSource {
     after: string;
   };
   relevantEntities: AnalysisEntity[];
+  /**
+   * Detail excerpts of entities the chunk or its context mentions, so the
+   * model can tell which facts about them are new. Unmentioned entries' prose
+   * never leaves the server. Part of the cache key.
+   */
+  knownDetails: Record<string, string>;
   /** Every current saved entity, used only for reference/duplicate validation. */
   existingEntities: AnalysisEntity[];
   sourceFingerprint: string;
@@ -47,6 +53,18 @@ export interface SavedSource {
 const MAX_SOURCE_CHARS = 100_000;
 /** Names/aliases/type only (~5 tokens each); 300 covers a large campaign Codex without retrieval. */
 const MAX_RELEVANT_ENTITIES = 300;
+/** Detail excerpts for at most 40 mentioned entities, 240 characters each: about 10 KB at most. */
+const MAX_DETAIL_ENTITIES = 40;
+const MAX_DETAIL_CHARS = 240;
+
+/** A word-boundary excerpt with an ellipsis when cut. */
+function excerpt(value: string, max: number): string {
+  const text = value.replace(/\s+/gu, ' ').trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
 
 export class SourceError extends Error {
   readonly code: 'source_not_found' | 'source_stale' | 'source_too_large';
@@ -141,6 +159,12 @@ export async function loadSavedSource(
   const mentioned = selectRelevantEntities(`${chunk.text}\n${contextMaterial}`, codex);
   const relevantEntities = [...mentioned, ...codex.filter((entity) => !mentioned.includes(entity))]
     .slice(0, MAX_RELEVANT_ENTITIES);
+  const detailById = new Map(notes.entries.map((entry) => [entry.id, entry.detail ?? '']));
+  const knownDetails: Record<string, string> = {};
+  for (const entity of mentioned.slice(0, MAX_DETAIL_ENTITIES)) {
+    const detail = excerpt(detailById.get(entity.id) ?? '', MAX_DETAIL_CHARS);
+    if (detail) knownDetails[entity.id] = detail;
+  }
 
   const analysisKey = await analysisCacheKey({
     content: chunk.text,
@@ -174,6 +198,7 @@ export async function loadSavedSource(
         before: context.before,
         after: context.after,
       },
+      knownDetails,
       analysisKey,
     }),
   );
@@ -187,6 +212,7 @@ export async function loadSavedSource(
     chunk,
     context,
     relevantEntities,
+    knownDetails,
     existingEntities: entityIndex.entities,
     sourceFingerprint: chunk.fingerprint,
     cacheKey,

@@ -58,6 +58,8 @@ export interface InternalJob {
   moreAvailable?: boolean;
   /** Names/aliases proposed by this entry's other chunks, and this chunk's earlier rounds, when this job was submitted. */
   alreadyProposed?: Array<{ name: string; aliases: string[]; type: PreviewAiProposalSet['newEntities'][number]['type'] }>;
+  /** Entries this chunk's earlier rounds already suggested an update for. */
+  alreadyUpdated?: string[];
   usage?: PreviewAiUsage;
   error?: { code: string; message: string };
   acceptedDelta?: PreviewAiAcceptedDelta;

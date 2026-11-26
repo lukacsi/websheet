@@ -138,18 +138,36 @@ export function captureNote(notes: CharacterNotes, text: string, sessionId: stri
 }
 
 /** Delta IDs come only from server acceptance. Never replace existing entries or links. */
-export function mergeReviewedDelta(notes: CharacterNotes, delta: PreviewAiAcceptedDelta, chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>): CharacterNotes {
+/**
+ * Merge a reviewed delta: chosen additions, links between available entries,
+ * and every fact in `delta.updates` appended to its existing entry's detail
+ * (callers pass only the chosen, edited updates). Existing prose is never
+ * replaced, and merging the same delta again changes nothing.
+ */
+export function mergeReviewedDelta(notes: CharacterNotes, delta: PreviewAiAcceptedDelta, chosen: Set<string>, edits: Map<string, Partial<NoteEntry>>, now = new Date().toISOString()): CharacterNotes {
   const ids = new Set(notes.entries.map((entry) => entry.id));
   const additions = delta.newEntries.filter((entry) => chosen.has(entry.id) && !ids.has(entry.id))
     .map((entry) => ({ ...entry, ...edits.get(entry.id), id: entry.id }));
   const entries = [...notes.entries, ...additions];
   const available = new Set(entries.map((entry) => entry.id));
+  const squash = (text: string) => text.replace(/\s+/gu, ' ').trim().toLocaleLowerCase();
   return { ...notes, entries: entries.map((entry) => {
     const links = [...(entry.links ?? [])];
     for (const link of delta.links) {
       if (link.sourceId !== entry.id || !available.has(link.targetId) || link.sourceId === link.targetId) continue;
       if (!links.some((old) => old.targetId === link.targetId && old.kind === link.kind)) links.push({ targetId: link.targetId, kind: link.kind });
     }
-    return links.length === (entry.links?.length ?? 0) ? entry : { ...entry, links };
+    let detail = entry.detail ?? '';
+    if (!additions.includes(entry)) {
+      for (const update of delta.updates ?? []) {
+        const fact = update.fact.trim();
+        if (update.entryId !== entry.id || !fact || squash(detail).includes(squash(fact))) continue;
+        detail = detail.trim() ? `${detail.trimEnd()}\n\n${fact}` : fact;
+      }
+    }
+    const linked = links.length !== (entry.links?.length ?? 0);
+    const extended = detail !== (entry.detail ?? '');
+    if (!linked && !extended) return entry;
+    return { ...entry, ...(linked ? { links } : {}), ...(extended ? { detail, updatedAt: now } : {}) };
   }) };
 }

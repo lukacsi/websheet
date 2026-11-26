@@ -160,7 +160,8 @@ failure fails AI closed before dispatch.
   entity list, and scoped cache key.
 - Cache identity includes character + entry + chunk scope, content, the full
   structured context (heading path array, before/after), relevant entity
-  names/aliases/IDs, model/settings, and prompt/schema versions. The scoped key
+  names/aliases/IDs, the detail excerpts of mentioned entries, model/settings,
+  and prompt/schema versions. The scoped key
   uses the untruncated heading path so context-only changes beyond the provider
   display bound and ambiguous `A > B` joins invalidate correctly.
   `analysisCacheKey` alone intentionally has no character scope.
@@ -192,6 +193,9 @@ failure fails AI closed before dispatch.
   titles ("Mira", "the captain") resolve to existing entries.
 - Provider timeout is 150 s (observed throughput is 15-30 output tokens/s).
 - **App jobs use DeepSeek V4 Flash** (`PREVIEW_AI_APP_MODEL`, since 2026-11-26) with the compact Codex-card schema: up to 16 cards per call, no relations, chunks of up to 5,000 chars, up to 300 known names. The shared ledger policy already records this model and its rates, so the policy digest is unchanged. Qwen remains only in the benchmark's historical variant; evaluation and benchmark keep the v1 prompt and full schema.
+- **Update suggestions** (since 2026-11-26, prompt v3 / schema v2): besides new cards, the model may propose `updates`, a new fact (one sentence, at most 240 chars) about an existing entry plus a supporting quote. Each update must target a known, non-session entry other than the source, at most one per entry per answer; a fact already contained in that entry's detail excerpt is dropped (`already_known`), as is a repeat from an earlier round of the same chunk. Accepting returns `delta.updates`; review lets the player untick or edit each fact, and the merge appends it to the entry's detail (never replacing text; applying twice adds nothing).
+- To judge what is new, the app body (not evaluation or benchmark payloads) adds a `detail` excerpt (≤ 240 chars) to each known entity **the chunk or its context mentions**, at most 40. Unmentioned entries' prose never leaves the server.
+- **Dense chunks**: an answer with the full 16 cards that kept at least one is marked `moreAvailable`; the client asks the same chunk again with `continueJobId` (that chunk's earlier rounds go first in `alreadyProposed`), at most 4 calls per chunk. Each round is cached separately.
 - Large logs: each later chunk of an entry receives `alreadyProposed` (cards from this entry's still-current earlier chunks) and repeats are dropped as `already_proposed`. Queue limit 24 pending, 30 submissions/minute. Review unticks cards whose name already exists in the notes.
 - A saved chunk over 100,000 UTF-16 characters or with an empty source is
   rejected before dispatch. Context is bounded by the shared chunk primitives.
@@ -200,7 +204,8 @@ failure fails AI closed before dispatch.
   multilingual text, or JSON-escaped text are rejected with zero ledger
   reservations and zero transport calls; saved notes are never truncated.
 - The model receives only the selected chunk, bounded context, the source
-  entry identity, and relevant entity names/IDs/aliases. It never receives the
+  entry identity, relevant entity names/IDs/aliases, and detail excerpts of the
+  entities the chunk mentions. It never receives the
   full character, `passphraseHash`, the key, tools, network destinations, or
   filesystem access.
 
@@ -334,8 +339,15 @@ type PreviewAiJob = {
       kind: 'ally'|'enemy'|'family'|'rival'|'mentor'|'owes'|'member'|'visited'|'related';
       evidence: Array<{ chunkId: string; quote: string }>;
     }>;
+    updates?: Array<{          // new facts about existing entries
+      entryId: string;
+      fact: string;
+      evidence: Array<{ chunkId: string; quote: string }>;
+    }>;
   };
-  dropped?: Array<{ kind: 'entity'|'relation'; label: string; code: string }>;
+  dropped?: Array<{ kind: 'entity'|'relation'|'update'; label: string; code: string }>;
+  round?: number;              // follow-up rounds on the same chunk count up from 1
+  moreAvailable?: boolean;     // full answer: submit again with continueJobId
 };
 ```
 

@@ -89,10 +89,22 @@ export const previewAiRelationProposalSchema = z
   })
   .strict();
 
+/** A new fact about an existing entry, appended to its detail when accepted (never replacing it). */
+export const previewAiEntryUpdateProposalSchema = z
+  .object({
+    entryId: z.string().min(1).max(128),
+    fact: z.string().min(1).max(240),
+    evidence: z.array(previewAiEvidenceSchema).min(1).max(3),
+  })
+  .strict();
+
+export const PREVIEW_AI_MAX_UPDATES = 8;
+
 export const previewAiProposalSetSchema = z
   .object({
     newEntities: z.array(previewAiNewEntityProposalSchema).max(16).default([]),
     relations: z.array(previewAiRelationProposalSchema).max(16).default([]),
+    updates: z.array(previewAiEntryUpdateProposalSchema).max(PREVIEW_AI_MAX_UPDATES).optional(),
   })
   .strict();
 
@@ -158,9 +170,19 @@ export interface PreviewAiRelationProposal {
   evidence: PreviewAiEvidence[];
 }
 
+export interface PreviewAiEntryUpdateProposal {
+  /** An existing note entry (never the source entry). */
+  entryId: string;
+  /** One short sentence to append to that entry's detail. */
+  fact: string;
+  evidence: PreviewAiEvidence[];
+}
+
 export interface PreviewAiProposalSet {
   newEntities: PreviewAiNewEntityProposal[];
   relations: PreviewAiRelationProposal[];
+  /** New facts about existing entries; absent on results from before this kind existed. */
+  updates?: PreviewAiEntryUpdateProposal[];
 }
 
 export interface PreviewAiError {
@@ -215,7 +237,7 @@ export interface PreviewAiJob {
 }
 
 export interface PreviewAiDroppedProposal {
-  kind: 'entity' | 'relation';
+  kind: 'entity' | 'relation' | 'update';
   /** Entity name, or "from → kind → to"; never longer note text. */
   label: string;
   code: string;
@@ -280,6 +302,12 @@ export interface PreviewAiAcceptedLink {
   kind: PreviewAiRelationKind;
 }
 
+export interface PreviewAiAcceptedUpdate {
+  entryId: string;
+  fact: string;
+  quote: string;
+}
+
 export interface PreviewAiAcceptedDelta {
   acceptedJobId: string;
   characterId: string;
@@ -290,6 +318,8 @@ export interface PreviewAiAcceptedDelta {
   };
   newEntries: NoteEntry[];
   links: PreviewAiAcceptedLink[];
+  /** Facts to append to existing entries, chosen in review. */
+  updates?: PreviewAiAcceptedUpdate[];
   /** Temporary proposal id -> minted note-entry id. */
   tempIdMap: Record<string, string>;
 }

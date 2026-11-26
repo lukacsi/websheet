@@ -249,6 +249,8 @@ export class JobExecution {
           sourceEntryId: job.entryId,
           existingEntities: job.source.existingEntities,
           alreadyProposed: job.alreadyProposed,
+          alreadyUpdated: job.alreadyUpdated,
+          knownDetails: job.source.knownDetails,
         }));
       } catch (error) {
         if (error instanceof ProposalValidationError) {

@@ -1,6 +1,7 @@
 /**
  * The exact minimal payload sent to the model: selected saved chunk, bounded
- * context, source-entry identity, and relevant entity names/IDs/aliases.
+ * context, source-entry identity, relevant entity names/IDs/aliases and (app
+ * body only) short detail excerpts of the entities the chunk mentions.
  *
  * The same module owns request admission: the complete serialized body is
  * built and measured once, rejected before reservation/dispatch when it
@@ -36,6 +37,8 @@ export interface ProviderPayloadSource {
   }>;
   /** Cards already proposed for other chunks of the same entry (large logs span several calls). */
   alreadyProposed?: Array<{ name: string; aliases: string[]; type: NoteEntryType }>;
+  /** Detail excerpts by entity id; only the app body sends them (benchmark payloads stay comparable). */
+  knownDetails?: Record<string, string>;
 }
 
 export const PROVIDER_INPUT_LIMIT_MESSAGE =
@@ -79,12 +82,27 @@ export function buildProviderPayload(source: ProviderPayloadSource): Record<stri
   };
 }
 
+/** App payload: the shared payload plus each known entity's detail excerpt, for update suggestions. */
+export function buildAppProviderPayload(source: ProviderPayloadSource): Record<string, unknown> {
+  const details = source.knownDetails ?? {};
+  return {
+    ...buildProviderPayload(source),
+    knownEntities: source.relevantEntities.map((entity) => ({
+      id: entity.id,
+      name: entity.name,
+      aliases: entity.aliases,
+      type: entity.type,
+      ...(details[entity.id] ? { detail: details[entity.id] } : {}),
+    })),
+  };
+}
+
 export function buildProviderBody(source: ProviderPayloadSource): Record<string, unknown> {
   return {
     model: PREVIEW_AI_APP_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: JSON.stringify(buildProviderPayload(source)) },
+      { role: 'user', content: JSON.stringify(buildAppProviderPayload(source)) },
     ],
     response_format: COMPACT_PROPOSAL_RESPONSE_FORMAT,
     max_tokens: EVAL_MAX_TOKENS,

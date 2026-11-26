@@ -169,8 +169,8 @@ export function requestWorstCaseMicros(bodyBytes: number): number {
 }
 export const MAX_PROVIDER_RESPONSE_BYTES = 1_000_000;
 
-export const PROMPT_VERSION = 'websheet-preview-ai-prompt-v2';
-export const SCHEMA_VERSION = 'websheet-preview-ai-schema-v1';
+export const PROMPT_VERSION = 'websheet-preview-ai-prompt-v3';
+export const SCHEMA_VERSION = 'websheet-preview-ai-schema-v2';
 export const LEDGER_VERSION = 1;
 
 export const ACCOUNTING_NOTE =

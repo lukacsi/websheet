@@ -21,7 +21,7 @@ export const aiJobSchema = z.object({
   state: z.enum(['queued', 'running', 'review', 'failed', 'cancelled', 'stale', 'budget_blocked', 'dismissed']),
   createdAt: z.string(), updatedAt: z.string(), cacheHit: z.boolean(), accepted: z.boolean(), queuePosition: integer.optional(),
   error: errorSchema.optional(), proposals: previewAiProposalSetSchema.optional(),
-  dropped: z.array(z.object({ kind: z.enum(['entity', 'relation']), label: z.string().max(200), code: z.string().max(64) })).max(64).optional(),
+  dropped: z.array(z.object({ kind: z.enum(['entity', 'relation', 'update']), label: z.string().max(200), code: z.string().max(64) })).max(64).optional(),
   usage: z.object({ promptTokens: integer, completionTokens: integer, totalTokens: integer, costMicros: integer, reconciled: z.boolean(), reportedOverrun: z.boolean(), cached: z.boolean() }).optional(),
   round: integer.optional(), moreAvailable: z.boolean().optional(),
 });
@@ -34,6 +34,7 @@ const acceptSchema = z.object({ job: aiJobSchema, delta: z.object({
   acceptedJobId: z.string(), characterId: z.string(),
   source: z.object({ entryId: z.string().nullable(), chunkId: z.string(), fingerprint: z.string().regex(/^[a-f0-9]{64}$/) }),
   newEntries: z.array(noteSchema), links: z.array(z.object({ sourceId: z.string(), targetId: z.string(), kind: z.enum(PREVIEW_AI_RELATION_KINDS) })),
+  updates: z.array(z.object({ entryId: z.string(), fact: z.string().min(1).max(240), quote: z.string().max(500) })).max(8).optional(),
   tempIdMap: z.record(z.string(), z.uuid()),
 }) });
 

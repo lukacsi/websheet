@@ -1323,6 +1323,37 @@ try {
     assert.deepEqual((againJob.proposals as { newEntities: Array<{ name: string }> }).newEntities.map((entity) => entity.name), ['Tidesong Bell']);
   });
 
+  await check('update suggestions: new facts about mentioned entries pass, repeats and unknown targets are dropped', async () => {
+    const calls = providerRequests.length;
+    const job = await failedJobFor('update-test', (chunkId: string) => ({
+      newEntities: [],
+      updates: [
+        { id: NPC_ID, fact: 'Mira asked the party about the Tidesong Bell.', quote: 'She asked about the Tidesong Bell' },
+        { id: NPC_ID, fact: 'Mira was at the vault.', quote: 'Mira Voss' },
+        { id: 'not-a-real-entry', fact: 'Someone appeared.', quote: 'Mira Voss' },
+        { id: ENTRY_ID, fact: 'The session happened.', quote: 'Mira Voss' },
+        { entryId: NPC_ID, fact: 'Full shape works too.', evidence: [{ chunkId, quote: 'a quote that is not there' }] },
+      ],
+    }));
+    const payload = JSON.parse((providerRequests[calls].body.messages as Array<{ content: string }>)[1].content) as { knownEntities: Array<{ id: string; detail?: string }> };
+    assert.equal(payload.knownEntities.find((entity) => entity.id === NPC_ID)?.detail, 'Keeper of the fictional Lantern Vault.', 'a mentioned entry carries its detail excerpt');
+    assert.equal(payload.knownEntities.find((entity) => entity.id === SECRET_ID)?.detail, undefined, 'an unmentioned entry never sends its prose');
+    assert.ok(!JSON.stringify(providerRequests[calls].body).includes(UNRELATED_SECRET));
+    assert.equal(job.state, 'review');
+    const proposals = job.proposals as { updates?: Array<{ entryId: string; fact: string; evidence: Array<{ quote: string }> }> };
+    assert.deepEqual(proposals.updates?.map((update) => [update.entryId, update.fact, update.evidence[0].quote]), [[NPC_ID, 'Mira asked the party about the Tidesong Bell.', 'She asked about the Tidesong Bell']]);
+    assert.deepEqual((job.dropped as Array<{ kind: string; code: string }>).map((item) => [item.kind, item.code]), [['update', 'duplicate_update'], ['update', 'update_unknown_entry'], ['update', 'update_unknown_entry'], ['update', 'duplicate_update']]);
+
+    const accepted = await main.request(`/api/preview/ai/jobs/${String(job.id)}/accept`, { method: 'POST', cookie: main.cookie, body: { characterId: FIXTURE_ID } });
+    assert.equal(accepted.status, 200);
+    const delta = ((await accepted.json()) as { delta: { updates?: Array<{ entryId: string; fact: string; quote: string }>; newEntries: unknown[] } }).delta;
+    assert.deepEqual(delta.updates, [{ entryId: NPC_ID, fact: 'Mira asked the party about the Tidesong Bell.', quote: 'She asked about the Tidesong Bell' }]);
+    assert.equal(delta.newEntries.length, 0);
+
+    const known = await failedJobFor('update-known', { newEntries: [], updates: [{ id: NPC_ID, fact: 'Keeper of the fictional Lantern Vault.', quote: 'Mira Voss' }] });
+    expectDropped(known, 'already_known', 'a fact already in the entry');
+  });
+
   await check('dense chunks: a full answer offers a follow-up round that sees the earlier cards', async () => {
     const names = ['Amber Lantern', 'Brass Compass', 'Cinder Mask', 'Dusk Lute', 'Ember Crown', 'Frost Dagger', 'Gilded Horn', 'Hollow Bell', 'Ivory Key', 'Jade Mirror', 'Kestrel Cloak', 'Lunar Shield', 'Moss Ring', 'Night Quiver', 'Onyx Chalice', 'Pale Banner', 'Quartz Idol', 'Rune Anvil', 'Silver Loom', 'Tidal Orb'];
     const detail = `## Hoard\n\nThe vault held ${names.join(', ')}.`;

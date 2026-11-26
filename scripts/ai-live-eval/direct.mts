@@ -64,6 +64,7 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
   const otherChunks: Proposed[] = [];
   for (const [index, chunk] of chunks.entries()) {
    const thisChunk: Proposed[] = [];
+   const thisChunkUpdated: string[] = [];
    for (let round = 0; ; round++) {
     const seenNames = new Set<string>();
     const alreadyProposed = [...thisChunk, ...otherChunks].filter((entity) => { const k = normalizeEntityTerm(entity.name); if (seenNames.has(k)) return false; seenNames.add(k); return true; }).slice(0, 200);
@@ -74,12 +75,17 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
     if (dry) { console.log(JSON.stringify({ session: session.key, chunk: index + 1, bytes: Buffer.byteLength(payload), worstMicros: worst, known: saved.relevantEntities.map((e: any) => e.name) })); break; }
     if (spend.spentMicros + worst > CAP_MICROS) { console.log(JSON.stringify({ stop: 'local cap reached', spentMicros: spend.spentMicros, worst })); saveSpend(); process.exit(0); }
 
+    // The app spaces submissions by 6.1 s; back-to-back calls here drew provider 429s.
+    if (spend.calls.length && !dry) await new Promise((resolve) => setTimeout(resolve, 4000));
     const started = Date.now();
     let firstToken = 0; let content = ''; let usage: any = null; let finish: string | null = null; let error: string | null = null; let status = 0;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const response = await fetch(DEEPINFRA_ENDPOINT, { method: 'POST', redirect: 'manual', signal: controller.signal, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: payload });
+      const send = () => fetch(DEEPINFRA_ENDPOINT, { method: 'POST', redirect: 'manual', signal: controller.signal, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: payload });
+      let response = await send();
+      // Eval-only (the app does not retry): "engine_overloaded" 429s are provider capacity, not our rate.
+      for (let retry = 0; response.status === 429 && retry < 2; retry++) { await response.body?.cancel(); await new Promise((resolve) => setTimeout(resolve, 20_000)); response = await send(); }
       status = response.status;
       if (!response.ok || !response.body) { error = `http_${response.status}`; content = (await response.text()).slice(0, 400); }
       else {
@@ -106,14 +112,16 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
     clearTimeout(timer);
     const ms = Date.now() - started;
     const known = !!usage;
-    const micros = known ? microsFor(usage.prompt_tokens ?? 0, usage.completion_tokens ?? 0) : worst;
+    // A refused request (4xx error body, nothing generated) is not billed.
+    const refused = status >= 400 && status < 500;
+    const micros = known ? microsFor(usage.prompt_tokens ?? 0, usage.completion_tokens ?? 0) : refused ? 0 : worst;
     spend.spentMicros += micros; spend.calls.push({ label, key: session.key, chunk: index + 1, micros, known }); saveSpend();
 
     let raw: any = null; let state = 'failed'; let validation: string | null = null; let proposals: any = null; let dropped: any[] = []; let atCap = false;
     if (!error) {
       try { raw = JSON.parse(content); } catch { validation = 'json_parse_failed'; }
       if (raw) {
-        const ctx = { chunkId: chunk.id, chunkText: chunk.text, sourceEntryId: sessionId, existingEntities: saved.existingEntities, alreadyProposed };
+        const ctx = { chunkId: chunk.id, chunkText: chunk.text, sourceEntryId: sessionId, existingEntities: saved.existingEntities, alreadyProposed, alreadyUpdated: [...thisChunkUpdated], knownDetails: saved.knownDetails };
         if (FILTER) {
           try { const filtered = filterProposalSet(raw, ctx); proposals = filtered.proposals; dropped = filtered.dropped; atCap = filtered.atCap; state = 'review'; }
           catch (e: any) { validation = e.code ?? e.message; state = 'failed'; }
@@ -124,9 +132,10 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
       }
     }
     for (const entity of proposals?.newEntities ?? []) thisChunk.push({ name: entity.name, aliases: entity.aliases ?? [], type: entity.type });
+    for (const update of proposals?.updates ?? []) thisChunkUpdated.push(update.entryId);
     const trailingWs = content.length - content.trimEnd().length;
     chunkResults.push({ chunkId: chunk.id, round, atCap, text: chunk.text, ms, firstTokenMs: firstToken, status, error, finish, usage, micros, contentChars: content.length, trailingWhitespace: trailingWs, state, validation, proposals, dropped, rawContent: content.length > 6000 ? `${content.slice(0, 3000)}…[${content.length} chars]…${content.slice(-500)}` : content });
-    console.log(JSON.stringify({ session: session.key, chunk: index + 1, round, atCap, state, validation, error, finish, ms, firstTokenMs: firstToken, promptTok: usage?.prompt_tokens, complTok: usage?.completion_tokens, chars: content.length, trailingWs, entities: proposals?.newEntities?.length, relations: proposals?.relations?.length, dropped: dropped.map((d) => d.code), micros, spent: spend.spentMicros }));
+    console.log(JSON.stringify({ session: session.key, chunk: index + 1, round, atCap, state, validation, error, finish, ms, firstTokenMs: firstToken, promptTok: usage?.prompt_tokens, complTok: usage?.completion_tokens, chars: content.length, trailingWs, entities: proposals?.newEntities?.length, updates: proposals?.updates?.length ?? 0, relations: proposals?.relations?.length, dropped: dropped.map((d) => d.code), micros, spent: spend.spentMicros }));
     if (!FILTER || state !== 'review' || !moreAfter(round, atCap, proposals)) break;
    }
    otherChunks.push(...thisChunk);
