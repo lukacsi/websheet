@@ -67,10 +67,21 @@
 .sideBlock button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sideBlock small { color: var(--mantine-color-ash-5); font-size: var(--mantine-font-size-xs); }
 
+.candidates { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.candidates > li { display: flex; align-items: center; gap: var(--mantine-spacing-sm); padding: .6rem 0; border-bottom: 1px solid var(--journal-rule); }
+.candidateText { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; flex: 1; min-width: 0; }
+.candidateText strong { font-weight: 650; color: var(--mantine-color-ash-0); overflow-wrap: anywhere; }
+.candidateText small { font: 400 var(--mantine-font-size-xs) var(--mantine-font-family-monospace); color: var(--mantine-color-ash-5); }
+.candidateText span { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--mantine-font-size-sm); color: var(--mantine-color-ash-4); }
+.candidateActions { display: flex; align-items: center; gap: .25rem; flex-shrink: 0; }
+.openAll { align-self: flex-start; padding-inline: 0; }
+
 @media (max-width: 767px) {
   .codex, .entryPage { padding: .5rem .25rem 1rem; gap: var(--mantine-spacing-md); }
   .kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -.25rem; padding-inline: .25rem; }
   .kinds button { flex-shrink: 0; }
   .board, .entryColumns { grid-template-columns: minmax(0, 1fr); }
   .back { margin-inline-start: 0; }
+  .candidates > li { flex-wrap: wrap; }
+  .candidateText span { white-space: normal; }
 }

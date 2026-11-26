@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Button } from '@mantine/core';
-import { IconArrowRight, IconBook, IconFeather, IconFlag, IconPlus } from '@tabler/icons-react';
+import { IconArrowRight, IconBook, IconFeather, IconFlag, IconPlus, IconSparkles } from '@tabler/icons-react';
 import type { NoteEntry } from '@/types/character';
 import type { NotesAnalysis } from '@/utils/notes-analysis';
 import { recentEntries } from '@/utils/notes-parity';
 import { recentLines } from '@/utils/journal-rail';
+import { readIgnored, visibleCandidates } from '@/utils/notes-catchup';
 import { NOTE_TYPE_CONFIG } from './notes-types';
 import styles from './SessionJournal.module.css';
 
@@ -14,8 +15,8 @@ function noteDate(value: string) {
   return Number.isFinite(time) ? dateFormat.format(time) : '';
 }
 
-export function NotesOverview({ entries, session, mentionsBySource, characterName, onStart, onResume, onOpen, onBrowse }: {
-  entries: NoteEntry[]; session?: NoteEntry; mentionsBySource: NotesAnalysis['mentionsBySource']; characterName: string; onStart: () => void;
+export function NotesOverview({ entries, session, mentionsBySource, characterName, scope, onStart, onResume, onCatchUp, onOpen, onBrowse }: {
+  entries: NoteEntry[]; session?: NoteEntry; mentionsBySource: NotesAnalysis['mentionsBySource']; characterName: string; scope: string; onStart: () => void; onCatchUp: (id: string) => void;
   onResume: (id: string) => void; onOpen: (id: string) => void; onBrowse: (type?: string) => void;
 }) {
   const [allLogs, setAllLogs] = useState(false);
@@ -26,6 +27,7 @@ export function NotesOverview({ entries, session, mentionsBySource, characterNam
   const mentionedIds = new Set(lead ? mentionsBySource[lead.id]?.map(m=>m.targetId) : []);
   const mentioned = references.filter(e=>mentionedIds.has(e.id));
   const shownReferences = mentioned.length ? mentioned : references;
+  const newNames = lead ? visibleCandidates(lead.detail, entries, [characterName], readIgnored(scope)).length : 0;
   const excerpt = lead?.detail.trim().split(/\n\s*\n/u).filter(Boolean).slice(-1)[0];
   return <section aria-label="Session overview" className={styles.overview}>
     <div className={styles.masthead}><span className={styles.kicker}>{characterName || 'Adventurer'}’s notebook</span><h2>Session journal</h2></div>
@@ -35,7 +37,7 @@ export function NotesOverview({ entries, session, mentionsBySource, characterNam
           <div className={styles.bookmarkLabel}><IconFeather size={18} aria-hidden/><span>{session ? 'Active session' : lead ? 'Last session' : 'First session'}</span>{lead && <time>{noteDate(lead.createdAt)}</time>}</div>
           <h3>{lead?.name || (lead ? 'Untitled session' : 'Start your first session log')}</h3>
           <p>{excerpt ? recentLines(excerpt).slice(-3).join(' · ').slice(0, 220) : lead ? 'Your log is open. Write down the first thing that happens.' : 'Keep one dated log per game. Jot down what happens as you play.'}</p>
-          <div className={styles.actions}>{lead ? <><Button leftSection={<IconFeather size={16}/>} onClick={()=>onResume(lead.id)}>Continue session</Button><Button variant="subtle" leftSection={<IconPlus size={16}/>} onClick={onStart}>New session</Button></> : <Button leftSection={<IconPlus size={16}/>} onClick={onStart}>Start session log</Button>}</div>
+          <div className={styles.actions}>{lead ? <><Button leftSection={<IconFeather size={16}/>} onClick={()=>onResume(lead.id)}>Continue session</Button><Button variant="default" leftSection={<IconSparkles size={16}/>} onClick={()=>onCatchUp(lead.id)}>Catch up{newNames ? ` · ${newNames} new ${newNames===1?'name':'names'}` : ''}</Button><Button variant="subtle" leftSection={<IconPlus size={16}/>} onClick={onStart}>New session</Button></> : <Button leftSection={<IconPlus size={16}/>} onClick={onStart}>Start session log</Button>}</div>
         </article>
         <section aria-label="Session history"><div className={styles.sectionHead}><h3>Session history</h3><span>{logs.length} {logs.length===1?'log':'logs'}</span></div>
           {logs.length ? <ol className={styles.history}>{(allLogs ? logs : logs.slice(0,6)).map((log,i)=><li key={log.id}><button onClick={()=>onOpen(log.id)}><span className={styles.folio}>{String(logs.length-i).padStart(2,'0')}</span><span><strong>{log.name || 'Untitled session'}</strong><small>{noteDate(log.createdAt)}</small></span><IconArrowRight size={17} aria-hidden/></button></li>)}</ol> : <p className={styles.muted}>Your session logs will appear here, newest first.</p>}

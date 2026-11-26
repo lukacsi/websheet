@@ -24,7 +24,7 @@ function referenceName(reference: PreviewAiEntityRef, entries: NoteEntry[], prop
     case 'new': return proposals.find((entry) => entry.tempId === reference.tempId)?.name ?? reference.tempId;
   }
 }
-export function NotesAiPanel({ sheet, entryId, active }: { sheet: ReturnType<typeof useCharacterSheet>; entryId: string | null; active: boolean }) {
+export function NotesAiPanel({ sheet, entryId, active, variant = 'entry' }: { sheet: ReturnType<typeof useCharacterSheet>; entryId: string | null; active: boolean; variant?: 'entry' | 'session' }) {
   const ai = useNotesAi(sheet, entryId, active);
   const reviewTrigger = useRef<HTMLButtonElement>(null);
   const jobs = ai.jobs.filter((job) => job.entryId === entryId);
@@ -37,13 +37,13 @@ export function NotesAiPanel({ sheet, entryId, active }: { sheet: ReturnType<typ
       {ai.status.budget && <Text size="sm" mt="xs">App allowance: ${(ai.status.budget.remainingMicros / 1e6).toFixed(2)} remaining · $1 / UTC month. Reservations are conservative, not a provider invoice.</Text>}
       <Text size="sm" role="status">{statusLabels[ai.status.status]}</Text>
       {sheet.saveStatus.state !== 'saved' && <Text size="sm">Save your notes before analyzing or reviewing additions.</Text>}
-      <Button className={styles.button} variant="light" disabled={!ai.enabled || ai.busy || ai.submitting || sheet.saveStatus.state !== 'saved'} onClick={ai.analyze}>Analyze saved entry</Button>
+      <Button className={styles.button} variant="light" disabled={!ai.enabled || ai.busy || ai.submitting || sheet.saveStatus.state !== 'saved'} onClick={ai.analyze}>{variant === 'session' ? 'Analyze this session' : 'Analyze saved entry'}</Button>
       {ai.submitting && <><Button mt="sm" variant="subtle" onClick={ai.stopSubmissions}>Stop future submissions</Button><Text size="xs">Already-started requests may still finish and be billed. Stopping does not refund them.</Text></>}
     </div>}
     {ai.error && <Text role="alert" c="red.3" size="sm">{ai.error}</Text>}
     {ai.preview && sheet.savedId && <Button variant="subtle" onClick={ai.refresh} disabled={ai.busy}>Refresh AI status</Button>}
     <Text size="sm" c="ash.3" className={styles.warning}>AI suggestions are not verified facts. Check names and saved-source evidence before applying; exact quotes do not prove the interpretation.</Text>
-    {!jobs.length && ai.status?.configured && !ai.error && <Text size="sm" c="ash.3">No analysis results for this entry yet.</Text>}
+    {!jobs.length && ai.status?.configured && !ai.error && <Text size="sm" c="ash.3">{variant === 'session' ? 'No AI suggestions for this session yet.' : 'No analysis results for this entry yet.'}</Text>}
     <Stack gap="sm">{jobs.map((job) => <details className={styles.job} key={job.id} open={job.state === 'review' && !job.accepted}>
       <summary className={styles.summary}>{jobLabels[job.state]}{job.accepted ? ' · opened for review' : ''}{job.cacheHit ? ' · reused result' : ''}</summary>
       {job.error && <Text role="alert" c="red.3" size="sm">{job.error.code}: {job.error.message}</Text>}

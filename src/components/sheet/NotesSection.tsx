@@ -16,6 +16,7 @@ import { NotesContext } from './NotesContext';
 import { NotesAiPanel } from './NotesAiPanel';
 import { NotesCodex } from './NotesCodex';
 import { NotesEntryPage } from './NotesEntryPage';
+import { SessionCatchUp } from './SessionCatchUp';
 import { NotesConstellation } from './NotesConstellation';
 import { NotesOverview } from './NotesOverview';
 import journal from './SessionJournal.module.css';
@@ -71,6 +72,7 @@ export function NotesSection({ sheet, active, focused, onWritingFocus, openReque
     change({ selected: id, session: id, page: 'journal', standalone: false, mode: 'write', fromOutline: false, back: null });
     requestAnimationFrame(()=>document.getElementById('notes-markdown')?.focus({ preventScroll:true }));
   }
+  function catchUp(id: string) { change({ selected: id, page: 'catchup', fromOutline: false, back: null }); }
   function browse(type?: string) { change({ page: 'codex', search: '', filters: type && type !== 'session' ? [type] : [] }); }
   const section = notesSectionOf(view.page, entry);
   const backEntry = view.back === GENERAL_SOURCE_ID ? null : notes.entries.find((item) => item.id === view.back);
@@ -112,13 +114,17 @@ export function NotesSection({ sheet, active, focused, onWritingFocus, openReque
       </Menu.Dropdown></Menu>
     </header>
     {warning && <Text role="status">{warning}</Text>}
-    {active && view.page==='overview' && <NotesOverview entries={notes.entries} session={session} mentionsBySource={analysis.mentionsBySource} characterName={character.name} onStart={()=>create('session')} onResume={resume} onOpen={open} onBrowse={browse} />}
+    {active && view.page==='overview' && <NotesOverview entries={notes.entries} session={session} mentionsBySource={analysis.mentionsBySource} characterName={character.name} scope={draftScope ?? 'pending'} onStart={()=>create('session')} onResume={resume} onCatchUp={catchUp} onOpen={open} onBrowse={browse} />}
     {view.page==='codex' && <NotesCodex entries={notes.entries} analysis={analysis} view={view} onView={change} onOpen={(id)=>open(id)} onCreate={create} onPatch={patchById} />}
     {view.page==='entry' && (entry && entry.type !== 'session'
       ? <NotesEntryPage key={entry.id} entry={entry} entries={notes.entries} analysis={analysis} entryIds={entryIds} backLabel={backLabel} onBack={goBack} onCodex={browse}
           onOpen={(id)=>open(id, true)} onEdit={()=>edit(entry.id)} onPatch={patchEntry} onDelete={()=>remove(entry)} />
       : <Text c="ash.4">This entry no longer exists. <Button variant="subtle" size="xs" onClick={()=>browse()}>Open the Codex</Button></Text>)}
     {view.page!=='journal' && view.capture.trim() && <button className={journal.draftCue} onClick={()=>{ change({page:'journal'}); requestAnimationFrame(()=>captureInput.current?.focus()); }}>Finish your unsent quick note →</button>}
+    {view.page==='catchup' && (entry?.type === 'session'
+      ? <SessionCatchUp key={entry.id} sheet={sheet} session={entry} analysis={analysis} scope={draftScope ?? 'pending'} active={active}
+          onAdd={(added)=>update({ notes: { ...notes, entries: [...notes.entries, added] } })} onOpen={(id)=>open(id, true)} onWrite={()=>edit(entry.id, { session: entry.id, standalone: false, back: null })} />
+      : <Text c="ash.4">Pick a session log to catch up on. <Button variant="subtle" size="xs" onClick={()=>change({ page: 'overview' })}>Open the Journal</Button></Text>)}
     {active && view.page === 'constellation' && <NotesConstellation key={draftScope} notes={notes} analysis={analysis} onOpen={id=>open(id === GENERAL_SOURCE_ID ? null : id)} />}
     <div hidden={view.page !== 'outline'} className={styles.outlinePage}>
       <Group justify="space-between" mb="xs"><Text fw={600}>Outline · manual hierarchy</Text><Text size="sm" c="ash.3">Open a node to write · / adds a root</Text></Group>
@@ -130,12 +136,13 @@ export function NotesSection({ sheet, active, focused, onWritingFocus, openReque
     </div>
     <div hidden={view.page !== 'journal'} className={`${styles.workspaceGrid} ${view.context ? styles.withContext : ''}`}>
       <div className={styles.writing}>
-        {(view.fromOutline || (session && entry?.id !== session.id) || view.back || (entry && entry.type !== 'session') || (entry?.type === 'session' && session?.id !== entry.id)) && <Group gap="xs" mb="xs" className={styles.returnLinks}>
+        {(view.fromOutline || (session && entry?.id !== session.id) || view.back || !!entry) && <Group gap="xs" mb="xs" className={styles.returnLinks}>
           {view.fromOutline && <Button variant="light" onClick={() => change({ page: 'outline' })}>← Back to Outline</Button>}
           {entry && entry.type !== 'session' && !view.fromOutline && <Button variant="light" leftSection={<IconArrowLeft size={14} />} onClick={() => change({ page: 'entry' })}>{entry.name || 'Untitled'} · Codex page</Button>}
           {session && entry?.id !== session.id && <Button variant="light" onClick={() => change({ selected: session.id, back: null })}>Return to active session</Button>}
           {view.back && <Button variant="subtle" onClick={goBack}>← Back to {backLabel ?? 'previous position'}</Button>}
           {entry?.type === 'session' && session?.id !== entry.id && <Button variant="subtle" onClick={() => change({ session: entry.id, standalone: false })}>Make active session</Button>}
+          {entry?.type === 'session' && <Button variant="subtle" onClick={() => catchUp(entry.id)}>Catch up →</Button>}
         </Group>}
         <NotesCanvas key={sourceId} entry={entry} text={entry?.detail ?? notes.general} sourceId={sourceId} spans={analysis.spansBySource[sourceId] ?? []} entryIds={entryIds} view={view} active={active && view.page === 'journal'} onView={change}
           onBody={(detail) => entry ? patchEntry({ detail }) : update({ notes: { ...notes, general: detail } })} onName={(name) => patchEntry({ name })} onOpen={(id) => open(id, true)} onWritingFocus={onWritingFocus} onToggleContext={()=>change({context:!view.context})} />
@@ -149,7 +156,7 @@ export function NotesSection({ sheet, active, focused, onWritingFocus, openReque
       </div>
       <aside hidden={!view.context} className={styles.context} aria-label="Note context"><Text className={styles.contextHeading}>Context & connections</Text>
         <NotesContext key={sourceId} entry={entry} entries={notes.entries} analysis={analysis} sourceId={sourceId} onChange={patchEntry} onOpen={(id) => open(id, true)} onDelete={() => { if (entry) remove(entry); }} />
-        <NotesAiPanel sheet={sheet} entryId={entry?.id ?? null} active={active && view.page === 'journal'} />
+        {view.page === 'journal' && <NotesAiPanel sheet={sheet} entryId={entry?.id ?? null} active={active} />}
       </aside>
     </div>
   </div>;

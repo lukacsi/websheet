@@ -5,6 +5,7 @@ import { captureNote, matchingEntryIds, mergeReviewedDelta, newNote, outlineVisi
 import { entryChunks, chunkIdentity, sourceIsSaved, AiPublicationScope, aiSourceIdentity, shouldSubmitChunk } from '../src/utils/notes-ai-workspace';
 import { analyzeNotes } from '../src/utils/notes-analysis';
 import { currentSessionId, previewLine, recentLines } from '../src/utils/journal-rail';
+import { nameCandidates, readIgnored, visibleCandidates, writeIgnored } from '../src/utils/notes-catchup';
 import { codexBacklinks, codexStats, notesSectionOf, sessionAppearances, sortCodex } from '../src/utils/notes-codex';
 import { constellation, starPositions } from '../src/utils/notes-constellation';
 import { NotesMarkdown } from '../src/components/sheet/NotesMarkdown';
@@ -247,5 +248,35 @@ check('codex: entry pages list each session that names the entry, newest first, 
   assert.equal(stats.has(first.id), false, 'sessions are not codex cards');
   assert.deepEqual(sortCodex([quest, keeper], stats).map((item) => item.name), ['Ilse', 'Find the bell'], 'recently seen at the table first');
   assert.equal(JSON.stringify(sample), before, 'codex derivation never mutates notes');
+});
+check('catch-up finds names the Codex does not know, without AI, and folds short forms into full names', () => {
+  const text = [
+    '## Session 3 — The Sunken Choir',
+    '- Met Captain Ilse Varn at the docks of Port Salt. She owes the Guild of Lamps 40 gp.',
+    '- Then I asked Ilse about the Drowned Stair. HP down to 12.',
+    '- After the fight, Brother Odo joined us. Odo knows Mira.',
+    'Ping Bo rolled a nat 20. Monday we continue.',
+    '```', 'Secret Thing', '```',
+  ].join('\n');
+  const mira = { ...newNote('npc', 'Mira Voss'), aliases: ['Mira'] };
+  const entries = [mira, newNote('location', 'Drowned Stair')];
+  const before = JSON.stringify(entries);
+  const found = nameCandidates(text, entries, ['Ping Bo']);
+  assert.deepEqual(found.map((item) => [item.name, item.count]), [['Captain Ilse Varn', 2], ['Brother Odo', 2], ['Sunken Choir', 1], ['Port Salt', 1], ['Guild of Lamps', 1]]);
+  assert.ok(!found.some((item) => /^(Met|Then|After|Monday|HP|Secret)/u.test(item.name)), 'sentence openers, dates, stats and code are not names');
+  assert.equal(found[0].line, 'Met Captain Ilse Varn at the docks of Port Salt. She owes the Guild of Lamps 40 gp.');
+  assert.equal(JSON.stringify(entries), before);
+  assert.deepEqual(nameCandidates('', entries), []);
+  const store = new Map<string, string>();
+  const local = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); }, key: () => null, length: 0 };
+  writeIgnored('character:C', ['port salt'], { local, session: null });
+  assert.deepEqual(readIgnored('character:C', { local, session: null }), ['port salt']);
+  assert.deepEqual(readIgnored('character:other', { local, session: null }), [], 'ignores are per character');
+  assert.ok(!visibleCandidates(text, entries, ['Ping Bo'], ['port salt']).some((item) => item.name === 'Port Salt'));
+  store.set('websheet:catchup-ignored:v1:character:C', '{bad');
+  assert.deepEqual(readIgnored('character:C', { local, session: null }), [], 'corrupt storage never blocks catch-up');
+  assert.deepEqual(readIgnored('character:C', { local: null, session: null }), []);
+  assert.equal(workspaceViewSchema.parse({ page: 'catchup' }).page, 'catchup');
+  assert.equal(notesSectionOf('catchup', session), 'journal');
 });
 console.log(`\n${count} workspace checks passed.`);

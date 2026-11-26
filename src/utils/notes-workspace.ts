@@ -12,7 +12,7 @@ export const workspaceViewSchema = z.object({
   search: z.string().default(''),
   filter: z.string().default('all'),
   outline: z.boolean().default(false),
-  page: z.enum(['overview', 'journal', 'library', 'codex', 'entry', 'outline', 'constellation']).optional(),
+  page: z.enum(['overview', 'journal', 'library', 'codex', 'entry', 'catchup', 'outline', 'constellation']).optional(),
   filters: z.array(z.string()).optional(),
   outlinePath: z.string().nullable().default(null),
   outlineScroll: z.number().nonnegative().default(0),

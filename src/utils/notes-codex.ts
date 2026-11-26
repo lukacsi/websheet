@@ -12,6 +12,7 @@ export type NotesSectionName = 'journal' | 'codex' | 'tools';
 export function notesSectionOf(page: WorkspaceView['page'], selected: NoteEntry | undefined): NotesSectionName {
   if (page === 'codex' || page === 'entry') return 'codex';
   if (page === 'outline' || page === 'constellation') return 'tools';
+  // 'catchup' reviews one session, so it stays under Journal.
   if (page === 'journal' && selected && selected.type !== 'session') return 'codex';
   return 'journal';
 }
