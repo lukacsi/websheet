@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { useCharacterSheet } from './useCharacterSheet';
-import { previewAiClient } from '@/api/preview-ai';
+import { PreviewAiClientError, previewAiClient } from '@/api/preview-ai';
 import { readPreviewRuntimeConfig } from '@/api/preview';
 import type { PreviewAiAcceptedDelta, PreviewAiJob, PreviewAiStatus } from '@/types/preview-ai';
 import { AiPublicationScope, aiSourceIdentity, chunkIdentity, entryChunks, shouldSubmitChunk, sourceIsSaved, type AiPublication } from '@/utils/notes-ai-workspace';
@@ -104,6 +104,17 @@ export function useNotesAi(sheet: ReturnType<typeof useCharacterSheet>, entryId:
         submit: async (chunk) => {
           submitted.current.add(chunkIdentity(chunk, saved.notes));
           const response = await previewAiClient.extract({ characterId: scope, entryId, chunkId: chunk.id, expectedFingerprint: chunk.fingerprint }, publication.signal);
+          if (response.job.characterId !== scope || response.job.entryId !== entryId || response.job.chunkId !== chunk.id) throw new Error('AI submission scope mismatch; remaining submissions stopped.');
+          return response.job;
+        },
+        submitMore: async (chunk, previous) => {
+          let response: Awaited<ReturnType<typeof previewAiClient.extract>>;
+          try { response = await previewAiClient.extract({ characterId: scope, entryId, chunkId: chunk.id, expectedFingerprint: chunk.fingerprint, continueJobId: previous.id }, publication.signal); }
+          catch (failure) {
+            // The earlier round was dismissed or evicted meanwhile: nothing was queued, so this chunk is simply done.
+            if (failure instanceof PreviewAiClientError && (failure.code === 'ai_no_more_proposals' || failure.code === 'ai_job_not_found')) return null;
+            throw failure;
+          }
           if (response.job.characterId !== scope || response.job.entryId !== entryId || response.job.chunkId !== chunk.id) throw new Error('AI submission scope mismatch; remaining submissions stopped.');
           return response.job;
         },

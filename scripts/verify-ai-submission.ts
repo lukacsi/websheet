@@ -32,6 +32,32 @@ await check('queue backpressure and rolling rate survive multiple manual batches
   for (let i = 1; i < f.attempts.length; i++) assert.ok(f.attempts[i] - f.attempts[i - 1] >= 6100);
   for (const at of f.attempts) assert.ok(f.attempts.filter((t) => t > at - 60000 && t <= at).length <= 10);
 });
+await check('a full answer is asked again for the same item until one comes back short', async () => {
+  const f = fixture();
+  const more: Array<[number, string]> = [];
+  let round = 0;
+  f.options.submit = async () => { f.attempts.push(0); return job('queued'); };
+  f.options.poll = async () => ({ ...job('review'), id: `round${round}`, moreAvailable: round < 2 });
+  const options = { ...f.options, submitMore: async (item: number, previous: PreviewAiJob) => { more.push([item, previous.id]); round++; return job('queued'); } };
+  await submitSerially(f.lane, [7], options);
+  assert.deepEqual(more, [[7, 'round0'], [7, 'round1']]);
+  round = 0;
+  await submitSerially(f.lane, [8], f.options);
+  assert.equal(f.attempts.length, 2, 'without submitMore a full answer just moves on');
+});
+await check('a refused follow-up ends that chain only; an uncertain one fails closed', async () => {
+  const f = fixture();
+  f.options.submit = async () => { f.attempts.push(0); return job('queued'); };
+  f.options.poll = async () => ({ ...job('review'), moreAvailable: true });
+  let asked = 0;
+  await submitSerially(f.lane, [1, 2], { ...f.options, submitMore: async () => { asked++; return null; } });
+  assert.equal(asked, 2, 'each item asks once, and a refusal moves on to the next item');
+  assert.equal(f.attempts.length, 2);
+  assert.equal(f.lane.uncertain, false);
+  await assert.rejects(submitSerially(f.lane, [3, 4], { ...f.options, submitMore: async () => { throw new Error('network'); } }));
+  assert.equal(f.lane.uncertain, true);
+  assert.equal(f.attempts.length, 3, 'nothing is sent after an uncertain follow-up');
+});
 await check('abort during completion wait stops future submissions', async () => {
   const f = fixture();
   f.options.wait = async () => { f.controller.abort(); };

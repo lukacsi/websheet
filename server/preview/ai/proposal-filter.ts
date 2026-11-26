@@ -31,10 +31,12 @@ export interface DroppedProposal {
 export interface FilteredProposals {
   proposals: PreviewAiProposalSet;
   dropped: DroppedProposal[];
+  /** The provider returned a full card list (before filtering), so the chunk may hold more. */
+  atCap: boolean;
 }
 
 /** Matches the shared proposal schema and the compact app schema. */
-const MAX_ENTITIES = 16;
+export const MAX_ENTITIES = 16;
 const SKIPPED = new Set(['*', '_', '`', '#', '>', '~']);
 const EQUIVALENT: Record<string, string> = {
   '‘': "'", '’': "'", '‚': "'", '′': "'",
@@ -228,5 +230,5 @@ export function filterProposalSet(raw: unknown, context: FilterContext): Filtere
   }
   for (let index = 16; index < rawRelations.length; index++) dropped.push({ kind: 'relation', label: 'Relation', code: 'too_many_relations' });
 
-  return { proposals: { newEntities, relations }, dropped };
+  return { proposals: { newEntities, relations }, dropped, atCap: rawEntities.length >= MAX_ENTITIES };
 }

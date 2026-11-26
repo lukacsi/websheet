@@ -47,6 +47,7 @@ import {
   type ProviderTransport,
 } from '../server/preview/ai/provider';
 import { loadSavedSource } from '../server/preview/ai/source';
+import { MAX_CHUNK_ROUNDS, moreAfter } from '../server/preview/ai/job-types';
 import { chunkAiDocument } from '../src/utils/notes-analysis/chunks';
 import { PREVIEW_AI_APP_MODEL as PREVIEW_AI_MODEL } from '../src/types/preview-ai';
 
@@ -523,6 +524,7 @@ async function submit(
   characterId: string,
   chunk: { id: string; fingerprint: string },
   entryId: string | null = ENTRY_ID,
+  continueJobId?: string,
 ): Promise<Response> {
   return harness.request('/api/preview/ai/extract', {
     method: 'POST',
@@ -532,6 +534,7 @@ async function submit(
       entryId,
       chunkId: chunk.id,
       expectedFingerprint: chunk.fingerprint,
+      ...(continueJobId ? { continueJobId } : {}),
     },
   });
 }
@@ -1318,6 +1321,52 @@ try {
     assert.equal(againJob.cacheHit, false);
     assert.equal(payloadOf(providerRequests.length - 1).alreadyProposed, undefined, 'the stale first-part job is not offered as already proposed');
     assert.deepEqual((againJob.proposals as { newEntities: Array<{ name: string }> }).newEntities.map((entity) => entity.name), ['Tidesong Bell']);
+  });
+
+  await check('dense chunks: a full answer offers a follow-up round that sees the earlier cards', async () => {
+    const names = ['Amber Lantern', 'Brass Compass', 'Cinder Mask', 'Dusk Lute', 'Ember Crown', 'Frost Dagger', 'Gilded Horn', 'Hollow Bell', 'Ivory Key', 'Jade Mirror', 'Kestrel Cloak', 'Lunar Shield', 'Moss Ring', 'Night Quiver', 'Onyx Chalice', 'Pale Banner', 'Quartz Idol', 'Rune Anvil', 'Silver Loom', 'Tidal Orb'];
+    const detail = `## Hoard\n\nThe vault held ${names.join(', ')}.`;
+    setEntryDetail(FIXTURE_ID, detail);
+    const [chunk] = await chunkAiDocument(detail, { characterId: FIXTURE_ID, entryId: ENTRY_ID, kind: 'entry' });
+    const card = (name: string, index: number) => ({ tempId: `tmp_c${index}`, type: 'loot', name, aliases: [], detail: 'Treasure.', quote: name });
+    const jobOf = async (response: Response) => {
+      const body = (await response.json()) as { job: { id: string }; deduplicated: boolean };
+      return { job: await waitForJob(main, FIXTURE_ID, String(body.job.id)), deduplicated: body.deduplicated };
+    };
+
+    providerScenario = () => ({ status: 200, body: successEnvelope({ newEntities: names.slice(0, 16).map(card) }) });
+    const { job: first } = await jobOf(await submit(main, FIXTURE_ID, chunk));
+    assert.equal(first.state, 'review');
+    assert.equal(first.moreAvailable, true, 'a full answer offers another round');
+    assert.equal(first.round, undefined);
+
+    const calls = providerRequests.length;
+    providerScenario = () => ({ status: 200, body: successEnvelope({ newEntities: names.slice(10).map(card) }) });
+    const { job: second } = await jobOf(await submit(main, FIXTURE_ID, chunk, ENTRY_ID, String(first.id)));
+    assert.equal(providerRequests.length, calls + 1);
+    const payload = JSON.parse((providerRequests[calls].body.messages as Array<{ content: string }>)[1].content) as { alreadyProposed?: Array<{ name: string }> };
+    assert.deepEqual(payload.alreadyProposed?.map((entity) => entity.name), names.slice(0, 16), 'the follow-up is told what the first round proposed');
+    assert.equal(second.round, 1);
+    assert.deepEqual((second.proposals as { newEntities: Array<{ name: string }> }).newEntities.map((entity) => entity.name), names.slice(16));
+    assert.equal((second.dropped as Array<{ code: string }>).filter((item) => item.code === 'already_proposed').length, 6);
+    assert.equal(second.moreAvailable, undefined, 'a short answer ends the chunk');
+
+    const repeat = await jobOf(await submit(main, FIXTURE_ID, chunk, ENTRY_ID, String(first.id)));
+    assert.equal(providerRequests.length, calls + 1, 'asking again for the same round reuses its cached answer');
+    assert.equal(repeat.job.cacheHit, true);
+    assert.equal(repeat.job.round, 1);
+
+    const done = await submit(main, FIXTURE_ID, chunk, ENTRY_ID, String(second.id));
+    assert.equal(done.status, 409);
+    assert.equal(((await done.json()) as Record<string, unknown>).code, 'ai_no_more_proposals');
+    const unknown = await submit(main, FIXTURE_ID, chunk, ENTRY_ID, 'job_missing');
+    assert.equal(unknown.status, 404);
+
+    const some = { newEntities: [card('Amber Lantern', 0) as never], relations: [] };
+    assert.equal(moreAfter(0, true, some), true);
+    assert.equal(moreAfter(0, true, { newEntities: [], relations: [] }), false, 'a full list of repeats ends the chunk');
+    assert.equal(moreAfter(MAX_CHUNK_ROUNDS - 1, true, some), false, 'rounds are bounded');
+    assert.equal(moreAfter(0, false, some), false);
   });
 
   await check('malformed envelope or wrong model fails the job', async () => {

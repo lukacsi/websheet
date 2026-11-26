@@ -122,6 +122,8 @@ export class JobStore {
       ...(job.dropped?.length && (job.state === 'review' || job.accepted)
         ? { dropped: job.dropped.map((item) => ({ ...item })) }
         : {}),
+      ...(job.round ? { round: job.round } : {}),
+      ...(job.moreAvailable && job.state === 'review' ? { moreAvailable: true } : {}),
     };
   }
 
@@ -155,6 +157,7 @@ export class JobStore {
     usage: PreviewAiUsage,
     cacheHit: boolean,
     dropped?: PreviewAiDroppedProposal[],
+    continuation?: { round: number; moreAvailable: boolean },
   ): InternalJob {
     const timestamp = this.iso();
     return {
@@ -172,6 +175,8 @@ export class JobStore {
       accepted: false,
       proposals,
       ...(dropped?.length ? { dropped } : {}),
+      ...(continuation?.round ? { round: continuation.round } : {}),
+      ...(continuation?.moreAvailable ? { moreAvailable: true } : {}),
       usage,
     };
   }
@@ -194,11 +199,12 @@ export class JobStore {
     this.submissionTimes.push(nowMs);
   }
 
-  findDuplicate(characterId: string, cacheKey: string): InternalJob | undefined {
+  findDuplicate(characterId: string, cacheKey: string, round = 0): InternalJob | undefined {
     for (const job of this.jobs.values()) {
       if (
         job.characterId === characterId &&
         job.cacheKey === cacheKey &&
+        (job.round ?? 0) === round &&
         (job.state === 'queued' || job.state === 'running' || job.state === 'review')
       ) {
         return job;

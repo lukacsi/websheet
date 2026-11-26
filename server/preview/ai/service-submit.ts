@@ -11,6 +11,7 @@ import type {
 } from '../../../src/types/preview-ai';
 import { ledgerHttpError, sourceHttpError } from './errors';
 import type { JobStore } from './job-store';
+import { moreAfter, roundCacheKey } from './job-types';
 import { type BudgetLedger, LedgerError, type LedgerStatus } from './ledger';
 import { prepareProviderRequest, ProviderAdmissionError } from './provider';
 import { loadSavedSource, SourceError, type CharacterLoader, type SavedSource } from './source';
@@ -81,25 +82,50 @@ export class JobSubmitter {
       throw error;
     }
 
-    // Large logs span several serial chunks: show the model (and the filter)
-    // what this entry's earlier chunks already proposed, so cards are not repeated.
-    const alreadyProposed = [...store.jobs.values()]
-      .filter((other) => other.characterId === source.characterId && other.entryId === source.entryId && other.chunkId !== source.chunk.id && source.entryChunkIds.includes(other.chunkId) && other.state === 'review' && other.proposals)
+    // Dense text can hold more names than one answer may carry: after a full
+    // answer the client asks the same chunk again, continuing that job.
+    let round = 0;
+    if (input.continueJobId !== undefined) {
+      const previous = store.jobs.get(input.continueJobId);
+      if (!previous || previous.characterId !== source.characterId || previous.entryId !== source.entryId || previous.chunkId !== source.chunk.id) {
+        throw new PreviewHttpError(404, 'ai_job_not_found', 'AI job was not found for this character');
+      }
+      if (previous.cacheKey !== source.cacheKey || previous.state !== 'review' || !previous.moreAvailable) {
+        throw new PreviewHttpError(409, 'ai_no_more_proposals', 'This part of the note has no further suggestions to ask for');
+      }
+      round = (previous.round ?? 0) + 1;
+    }
+
+    // Show the model (and the filter) what was already proposed, so cards are
+    // not repeated: this chunk's earlier rounds first, then the entry's other
+    // chunks (large logs span several serial calls).
+    const reviewed = [...store.jobs.values()].filter((other) => other.characterId === source.characterId && other.entryId === source.entryId && other.state === 'review' && other.proposals);
+    const sameChunk = reviewed.filter((other) => other.chunkId === source.chunk.id && other.cacheKey === source.cacheKey && (other.round ?? 0) < round);
+    const otherChunks = reviewed.filter((other) => other.chunkId !== source.chunk.id && source.entryChunkIds.includes(other.chunkId));
+    const seenNames = new Set<string>();
+    const alreadyProposed = [...sameChunk, ...otherChunks]
       .flatMap((other) => other.proposals!.newEntities.map((entity) => ({ name: entity.name, aliases: entity.aliases, type: entity.type })))
+      .filter((entity) => {
+        const key = normalizeEntityTerm(entity.name);
+        if (seenNames.has(key)) return false;
+        seenNames.add(key);
+        return true;
+      })
       .slice(0, 200);
     const proposedSurfaces = new Set(alreadyProposed.flatMap((entity) => [entity.name, ...entity.aliases]).map(normalizeEntityTerm));
 
-    const cached = store.cache.get(source.cacheKey);
+    const cached = store.cache.get(roundCacheKey(source.cacheKey, round));
     if (cached) {
       const repeated = cached.proposals.newEntities.filter((entity) => [entity.name, ...entity.aliases].some((surface) => proposedSurfaces.has(normalizeEntityTerm(surface))));
       const keptTemp = new Set(cached.proposals.newEntities.filter((entity) => !repeated.includes(entity)).map((entity) => entity.tempId));
+      const proposals = {
+        newEntities: cached.proposals.newEntities.filter((entity) => keptTemp.has(entity.tempId)),
+        relations: cached.proposals.relations.filter((relation) => [relation.from, relation.to].every((ref) => ref.ref !== 'new' || keptTemp.has(ref.tempId))),
+      };
       const job = store.reviewJob(
         store.newJobId(),
         source,
-        {
-          newEntities: cached.proposals.newEntities.filter((entity) => keptTemp.has(entity.tempId)),
-          relations: cached.proposals.relations.filter((relation) => [relation.from, relation.to].every((ref) => ref.ref !== 'new' || keptTemp.has(ref.tempId))),
-        },
+        proposals,
         {
           ...cached.usage,
           costMicros: 0,
@@ -109,6 +135,7 @@ export class JobSubmitter {
         },
         true,
         [...(cached.dropped ?? []), ...repeated.map((entity) => ({ kind: 'entity' as const, label: entity.name, code: 'already_proposed' }))],
+        { round, moreAvailable: moreAfter(round, cached.atCap ?? false, proposals) },
       );
       store.addJob(job);
       return {
@@ -117,7 +144,7 @@ export class JobSubmitter {
       };
     }
 
-    const duplicate = store.findDuplicate(input.characterId, source.cacheKey);
+    const duplicate = store.findDuplicate(input.characterId, source.cacheKey, round);
     if (duplicate) {
       return {
         statusCode: 200,
@@ -155,6 +182,7 @@ export class JobSubmitter {
       source,
       prepared,
       ...(alreadyProposed.length ? { alreadyProposed } : {}),
+      ...(round ? { round } : {}),
       state: 'queued' as const,
       createdAt: timestamp,
       updatedAt: timestamp,

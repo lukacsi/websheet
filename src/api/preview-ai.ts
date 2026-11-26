@@ -23,6 +23,7 @@ export const aiJobSchema = z.object({
   error: errorSchema.optional(), proposals: previewAiProposalSetSchema.optional(),
   dropped: z.array(z.object({ kind: z.enum(['entity', 'relation']), label: z.string().max(200), code: z.string().max(64) })).max(64).optional(),
   usage: z.object({ promptTokens: integer, completionTokens: integer, totalTokens: integer, costMicros: integer, reconciled: z.boolean(), reportedOverrun: z.boolean(), cached: z.boolean() }).optional(),
+  round: integer.optional(), moreAvailable: z.boolean().optional(),
 });
 const noteSchema = z.object({
   id: z.uuid(), type: z.enum(NOTE_ENTRY_TYPES), name: z.string(), detail: z.string(), aliases: z.array(z.string()).optional(),
@@ -36,7 +37,11 @@ const acceptSchema = z.object({ job: aiJobSchema, delta: z.object({
   tempIdMap: z.record(z.string(), z.uuid()),
 }) });
 
-export class PreviewAiClientError extends Error {}
+export class PreviewAiClientError extends Error {
+  /** The server's refusal code, when it sent one: the request was answered, not lost. */
+  readonly code?: string;
+  constructor(message: string, code?: string) { super(message); this.code = code; }
+}
 async function request<T>(path: string, schema: z.ZodType<T>, body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await previewFetch(new URL(`/api/preview/ai/${path}`, window.location.origin), {
     method: body === undefined ? 'GET' : 'POST', signal,
@@ -48,7 +53,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, body?: unknown, si
     const nested = parsed.success && typeof parsed.data.error === 'object' ? parsed.data.error : undefined;
     const code = nested?.code ?? (parsed.success ? parsed.data.code ?? (typeof parsed.data.error === 'string' ? parsed.data.error : undefined) : undefined);
     const message = nested?.message ?? (parsed.success ? parsed.data.message : undefined);
-    throw new PreviewAiClientError(code ? `${code}${message ? `: ${message}` : ''}` : `AI request refused (${response.status})`);
+    throw new PreviewAiClientError(code ? `${code}${message ? `: ${message}` : ''}` : `AI request refused (${response.status})`, code);
   }
   const result = schema.safeParse(raw);
   if (!result.success) throw new PreviewAiClientError('AI response was not valid. No suggestions were applied.');
@@ -59,7 +64,7 @@ export const previewAiClient = {
   status: (id: string, signal?: AbortSignal) => request(`status?${query(id)}`, aiStatusSchema, undefined, signal),
   consent: (characterId: string, enabled: boolean, signal?: AbortSignal) => request('consent', z.object({ characterId: z.string(), enabled: z.boolean(), status: aiStatusSchema }), { characterId, enabled }, signal),
   jobs: (id: string, signal?: AbortSignal) => request(`jobs?${query(id)}`, z.object({ jobs: z.array(aiJobSchema) }), undefined, signal),
-  extract: (body: { characterId: string; entryId: string | null; chunkId: string; expectedFingerprint: string }, signal?: AbortSignal) => request('extract', z.object({ job: aiJobSchema, deduplicated: z.boolean(), cached: z.boolean() }), body, signal),
+  extract: (body: { characterId: string; entryId: string | null; chunkId: string; expectedFingerprint: string; continueJobId?: string }, signal?: AbortSignal) => request('extract', z.object({ job: aiJobSchema, deduplicated: z.boolean(), cached: z.boolean() }), body, signal),
   action: (id: string, jobId: string, action: 'cancel' | 'dismiss', signal?: AbortSignal) => request(`jobs/${encodeURIComponent(jobId)}/${action}?${query(id)}`, z.object({ job: aiJobSchema }), {}, signal),
   accept: (characterId: string, jobId: string, expectedFingerprint: string, signal?: AbortSignal) => request(`jobs/${encodeURIComponent(jobId)}/accept`, acceptSchema, { characterId, expectedFingerprint }, signal),
 };

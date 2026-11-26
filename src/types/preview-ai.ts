@@ -109,6 +109,8 @@ export const previewAiExtractRequestSchema = z
     entryId: z.string().min(1).max(128).nullable(),
     chunkId: z.string().regex(PREVIEW_AI_CHUNK_ID_PATTERN),
     expectedFingerprint: z.string().regex(PREVIEW_AI_DIGEST_PATTERN),
+    /** Ask for more cards from the same chunk after this job came back full (`moreAvailable`). */
+    continueJobId: z.string().min(1).max(128).optional(),
   })
   .strict();
 
@@ -206,6 +208,10 @@ export interface PreviewAiJob {
   proposals?: PreviewAiProposalSet;
   /** Proposals left out because they failed a per-item check (inexact quote, unknown reference, duplicate…). */
   dropped?: PreviewAiDroppedProposal[];
+  /** 0 for the first call on a chunk; follow-up calls on the same chunk count up. Omitted when 0. */
+  round?: number;
+  /** The call returned a full card list, so the chunk may hold more: submit again with `continueJobId`. */
+  moreAvailable?: boolean;
 }
 
 export interface PreviewAiDroppedProposal {

@@ -3,6 +3,8 @@
  * Same chunking, saved-source context, system prompt, response schema and validation as the app;
  * differs only in stream:true (to observe latency/looping) and a longer timeout.
  * The key is loaded by the app's own loader and never printed or written.
+ * With --filter, a full answer is asked again for the same chunk (this chunk's
+ * earlier rounds first in alreadyProposed) until one comes back short, like the app.
  * Usage: tsx direct.mts <label> [--variant baseline|v2] [--only a,b] [--dry]
  */
 import { randomUUID } from 'node:crypto';
@@ -14,6 +16,8 @@ const { loadSavedSource } = await import(`${ROOT}/server/preview/ai/source.ts`);
 const { buildProviderBody } = await import(`${ROOT}/server/preview/ai/provider-payload.ts`);
 const { validateProposalSet } = await import(`${ROOT}/server/preview/ai/validation.ts`);
 const { filterProposalSet } = await import(`${ROOT}/server/preview/ai/proposal-filter.ts`);
+const { moreAfter } = await import(`${ROOT}/server/preview/ai/job-types.ts`);
+const { normalizeEntityTerm } = await import(`${ROOT}/src/utils/notes-analysis/entities.ts`);
 const FILTER = process.argv.includes('--filter');
 const { chunkAiDocument } = await import(`${ROOT}/src/utils/notes-analysis/chunks.ts`);
 import { CODEX, SESSIONS } from './fixtures.mts';
@@ -56,13 +60,18 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
   const record = { id: characterId, name: 'Wren Ashdown (AIEVAL)', notes: JSON.stringify(notes) };
   const chunks = await chunkAiDocument(session.detail, { characterId, entryId: sessionId, kind: 'entry' });
   const chunkResults = [];
-  const alreadyProposed: Array<{ name: string; aliases: string[]; type: string }> = [];
+  type Proposed = { name: string; aliases: string[]; type: string };
+  const otherChunks: Proposed[] = [];
   for (const [index, chunk] of chunks.entries()) {
+   const thisChunk: Proposed[] = [];
+   for (let round = 0; ; round++) {
+    const seenNames = new Set<string>();
+    const alreadyProposed = [...thisChunk, ...otherChunks].filter((entity) => { const k = normalizeEntityTerm(entity.name); if (seenNames.has(k)) return false; seenNames.add(k); return true; }).slice(0, 200);
     const saved = await loadSavedSource(async () => record, { characterId, entryId: sessionId, chunkId: chunk.id, expectedFingerprint: chunk.fingerprint, versions: { promptVersion: PROMPT_VERSION, schemaVersion: SCHEMA_VERSION } });
     const body = variantBody(variant, buildProviderBody({ ...saved, alreadyProposed }));
     const payload = JSON.stringify({ ...body, stream: true, stream_options: { include_usage: true } });
     const worst = microsFor(Buffer.byteLength(payload), (body.max_tokens as number) ?? MAX_TOKENS);
-    if (dry) { console.log(JSON.stringify({ session: session.key, chunk: index + 1, bytes: Buffer.byteLength(payload), worstMicros: worst, known: saved.relevantEntities.map((e: any) => e.name) })); continue; }
+    if (dry) { console.log(JSON.stringify({ session: session.key, chunk: index + 1, bytes: Buffer.byteLength(payload), worstMicros: worst, known: saved.relevantEntities.map((e: any) => e.name) })); break; }
     if (spend.spentMicros + worst > CAP_MICROS) { console.log(JSON.stringify({ stop: 'local cap reached', spentMicros: spend.spentMicros, worst })); saveSpend(); process.exit(0); }
 
     const started = Date.now();
@@ -100,13 +109,13 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
     const micros = known ? microsFor(usage.prompt_tokens ?? 0, usage.completion_tokens ?? 0) : worst;
     spend.spentMicros += micros; spend.calls.push({ label, key: session.key, chunk: index + 1, micros, known }); saveSpend();
 
-    let raw: any = null; let state = 'failed'; let validation: string | null = null; let proposals: any = null; let dropped: any[] = [];
+    let raw: any = null; let state = 'failed'; let validation: string | null = null; let proposals: any = null; let dropped: any[] = []; let atCap = false;
     if (!error) {
       try { raw = JSON.parse(content); } catch { validation = 'json_parse_failed'; }
       if (raw) {
         const ctx = { chunkId: chunk.id, chunkText: chunk.text, sourceEntryId: sessionId, existingEntities: saved.existingEntities, alreadyProposed };
         if (FILTER) {
-          try { const filtered = filterProposalSet(raw, ctx); proposals = filtered.proposals; dropped = filtered.dropped; state = 'review'; }
+          try { const filtered = filterProposalSet(raw, ctx); proposals = filtered.proposals; dropped = filtered.dropped; atCap = filtered.atCap; state = 'review'; }
           catch (e: any) { validation = e.code ?? e.message; state = 'failed'; }
         } else {
           try { proposals = validateProposalSet(raw, ctx); state = 'review'; }
@@ -114,10 +123,13 @@ for (const session of ALL_SESSIONS.filter((s) => !only || only.has(s.key))) {
         }
       }
     }
-    for (const entity of proposals?.newEntities ?? []) alreadyProposed.push({ name: entity.name, aliases: entity.aliases ?? [], type: entity.type });
+    for (const entity of proposals?.newEntities ?? []) thisChunk.push({ name: entity.name, aliases: entity.aliases ?? [], type: entity.type });
     const trailingWs = content.length - content.trimEnd().length;
-    chunkResults.push({ chunkId: chunk.id, text: chunk.text, ms, firstTokenMs: firstToken, status, error, finish, usage, micros, contentChars: content.length, trailingWhitespace: trailingWs, state, validation, proposals, dropped, rawContent: content.length > 6000 ? `${content.slice(0, 3000)}…[${content.length} chars]…${content.slice(-500)}` : content });
-    console.log(JSON.stringify({ session: session.key, chunk: index + 1, state, validation, error, finish, ms, firstTokenMs: firstToken, promptTok: usage?.prompt_tokens, complTok: usage?.completion_tokens, chars: content.length, trailingWs, entities: proposals?.newEntities?.length, relations: proposals?.relations?.length, dropped: dropped.map((d) => d.code), micros, spent: spend.spentMicros }));
+    chunkResults.push({ chunkId: chunk.id, round, atCap, text: chunk.text, ms, firstTokenMs: firstToken, status, error, finish, usage, micros, contentChars: content.length, trailingWhitespace: trailingWs, state, validation, proposals, dropped, rawContent: content.length > 6000 ? `${content.slice(0, 3000)}…[${content.length} chars]…${content.slice(-500)}` : content });
+    console.log(JSON.stringify({ session: session.key, chunk: index + 1, round, atCap, state, validation, error, finish, ms, firstTokenMs: firstToken, promptTok: usage?.prompt_tokens, complTok: usage?.completion_tokens, chars: content.length, trailingWs, entities: proposals?.newEntities?.length, relations: proposals?.relations?.length, dropped: dropped.map((d) => d.code), micros, spent: spend.spentMicros }));
+    if (!FILTER || state !== 'review' || !moreAfter(round, atCap, proposals)) break;
+   }
+   otherChunks.push(...thisChunk);
   }
   results.push({ key: session.key, characterId, sessionId, ids, chunks: chunkResults });
 }

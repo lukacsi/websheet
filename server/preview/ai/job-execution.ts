@@ -9,7 +9,7 @@ import type { PreviewAiProposalSet } from '../../../src/types/preview-ai';
 import { requestWorstCaseMicros } from './config';
 import { providerErrorMessage } from './errors';
 import { type BudgetLedger, LedgerError } from './ledger';
-import type { InternalJob } from './job-types';
+import { moreAfter, roundCacheKey, type InternalJob } from './job-types';
 import type { JobStore } from './job-store';
 import {
   APP_PROVIDER_PROFILE,
@@ -241,8 +241,9 @@ export class JobExecution {
 
       let proposals: PreviewAiProposalSet;
       let dropped: DroppedProposal[];
+      let atCap: boolean;
       try {
-        ({ proposals, dropped } = filterProposalSet(result.rawContent, {
+        ({ proposals, dropped, atCap } = filterProposalSet(result.rawContent, {
           chunkId: job.chunkId,
           chunkText: job.source.chunk.text,
           sourceEntryId: job.entryId,
@@ -266,13 +267,14 @@ export class JobExecution {
       job.source = after;
       job.proposals = proposals;
       job.dropped = dropped.length ? dropped : undefined;
+      job.moreAvailable = moreAfter(job.round ?? 0, atCap, proposals) || undefined;
       job.state = 'review';
       job.error = undefined;
       job.updatedAt = store.iso();
       if (job.usage) {
         store.cache.set(
-          job.cacheKey,
-          { proposals, ...(dropped.length ? { dropped } : {}), usage: job.usage },
+          roundCacheKey(job.cacheKey, job.round ?? 0),
+          { proposals, ...(dropped.length ? { dropped } : {}), usage: job.usage, ...(atCap ? { atCap } : {}) },
           { characterId: job.characterId, entryId: job.entryId },
         );
       }
